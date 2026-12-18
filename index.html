@@ -1,0 +1,4648 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Mutis Explore - portal informasi, edukasi konservasi, adat budaya, peta GPS, dan simulasi 3D pendakian Gunung Mutis, Nusa Tenggara Timur.">
+  <title>Mutis Explore | Wisata Alam NTT</title>
+
+  <!-- CSS WEBSITE -->
+  <!-- Di dalam <head> -->
+<link rel="stylesheet" href="style.css">
+
+  <!-- LEAFLET CSS & JS UNTUK PETA GPS INTERAKTIF -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- THREE.JS UNTUK SIMULASI PENDAKIAN & EVAKUASI 3D -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- MAMMOTH.JS UNTUK PRATINJAU DOKUMEN WORD (.DOCX) DI BROWSER -->
+  <script src="https://unpkg.com/mammoth/mammoth.browser.min.js"></script>
+
+  <style>
+    /* ==========================================
+       PERBAIKAN TATA LETAK & HAPUS RUANG KOSONG ATAS
+    =========================================== */
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    .app-shell {
+      display: block;
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* Desktop: sidebar fixed di kiri, konten mulai setelah sidebar */
+    .main-content {
+      display: block;
+      box-sizing: border-box;
+      min-width: 0;
+      width: calc(100% - 255px) !important;
+      margin-left: 255px !important;
+      margin-top: 0;
+      padding-top: 16px;
+    }
+
+    .topbar {
+      margin-top: 0;
+    }
+
+    .page {
+      display: none;
+      margin-top: 0;
+      padding-top: 0;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    #page-beranda > *:first-child {
+      margin-top: 0;
+    }
+
+    /* ==========================================
+       PERBAIKAN SCROLL SIDEBAR AGAR MENU BAWAH MUNCUL
+    =========================================== */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 255px;
+      height: 100vh;
+      max-height: 100vh;
+      overflow-y: auto !important;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 24px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .sidebar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background-color: rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .sidebar .brand,
+    .sidebar .side-label,
+    .sidebar .nav-menu,
+    .sidebar .sidebar-note,
+    .sidebar .side-footer {
+      flex-shrink: 0;
+    }
+
+    /* Tablet dan HP: sidebar menjadi drawer, konten memakai lebar penuh */
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 255px;
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow-y: auto !important;
+        z-index: 9999;
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .main-content {
+        width: 100% !important;
+        margin-left: 0 !important;
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+    }
+
+    /* ==========================================
+       STYLING TAMBAHAN UNTUK KONTEN MENDALAM
+    =========================================== */
+    #page-profil .profile-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    #page-profil .mountain-art {
+      width: 100%;
+      max-height: 430px;
+      overflow: hidden;
+      border-radius: 18px;
+      position: relative;
+    }
+
+    #page-profil .mountain-art img {
+      width: 100%;
+      height: 430px;
+      object-fit: cover;
+      display: block;
+    }
+
+    #page-profil .content-card {
+      width: 100%;
+    }
+
+    .profil-facts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0 18px;
+    }
+
+    .profil-fact-item {
+      background: #f2f7f4;
+      border: 1px solid #dbe7e0;
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .profil-fact-item small {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #556b5f;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .profil-fact-item strong {
+      font-size: 15px;
+      color: #153626;
+    }
+
+    .profil-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 14px;
+    }
+
+    .profil-tab-btn {
+      border: 1px solid #cfe0d6;
+      background: #f6faf8;
+      color: #153626;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .profil-tab-btn.active,
+    .profil-tab-btn:hover {
+      background: #153626;
+      color: #ffffff;
+      border-color: #153626;
+    }
+
+    .profil-tab-panel {
+      background: #fafdfb;
+      border: 1px solid #e1ece5;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      line-height: 1.68;
+      color: #26382f;
+    }
+
+    .profil-tab-panel p {
+      margin: 0 0 10px;
+    }
+
+    .profil-tab-panel p:last-child {
+      margin-bottom: 0;
+    }
+
+    .profil-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .highlight-box {
+      background: #f7fbf8;
+      border-left: 3.5px solid #2e7046;
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .highlight-box strong {
+      display: block;
+      color: #153626;
+      margin-bottom: 3px;
+    }
+
+    /* Styling Khusus Jalur Pendakian */
+    .route-selector-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .route-selector-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .route-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e7f0eb;
+      color: #153626;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid #cde0d5;
+    }
+
+    #routeStats .stat-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 22px;
+      border-radius: 16px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #routeStats .stat-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .stat-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-card-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      opacity: 0.82;
+    }
+
+    .stat-card-tag {
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .stat-card-value {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+
+    .stat-card-note {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      opacity: 0.9;
+    }
+
+    #routeStops li {
+      margin-bottom: 15px;
+      padding-bottom: 13px;
+      border-bottom: 1px dashed #dce6e0;
+    }
+
+    #routeStops li:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .stop-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .stop-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: #153626;
+      background: #e7f0eb;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* Detail Titik & Integrasi Google Maps pada Peta GPS */
+    .point-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 12.5px;
+    }
+
+    .point-detail-box {
+      background: #f2f7f4;
+      border: 1px solid #dbe7e0;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .point-detail-box strong {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #4b6155;
+      margin-bottom: 2px;
+    }
+
+    .point-detail-box span {
+      font-weight: 700;
+      color: #153626;
+    }
+
+    .gmaps-actions {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed #d6e4dc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gmaps-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #153626;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 10px;
+      transition: background 0.2s ease;
+    }
+
+    .gmaps-btn:hover {
+      background: #20523a;
+    }
+
+    .gmaps-btn.secondary {
+      background: #eef6f1;
+      color: #153626;
+      border: 1px solid #c6ddd0;
+    }
+
+    .gmaps-btn.secondary:hover {
+      background: #dcece3;
+    }
+
+    /* Styling Peta GPS Leaflet */
+    .gps-map-box {
+      width: 100%;
+      height: 430px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #cfe0d6;
+      z-index: 1;
+    }
+
+    .gps-pos-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .gps-pos-chip {
+      border: 1px solid #c9ddd1;
+      background: #f4f9f6;
+      color: #153626;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .gps-pos-chip:hover {
+      background: #e3efe8;
+    }
+
+    .gps-pos-chip.active {
+      background: #153626;
+      color: #ffffff;
+      border-color: #153626;
+    }
+
+    .gps-coord-badge {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: monospace;
+      font-size: 12px;
+      background: #edf4ef;
+      color: #153626;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid #d2e3d8;
+    }
+
+    .gps-pin-label {
+      display: inline-block;
+      width: max-content;
+      background: #153626;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      transform: translate(-50%, -100%);
+    }
+
+    .gps-pin-label.active-pin {
+      background: #dc2626;
+    }
+
+    /* ==========================================
+       STYLING SIMULASI 3D JALUR, PERSIAPAN & EVAKUASI
+    =========================================== */
+    .sim3d-shell {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .sim3d-viewport-card {
+      background: #0e2218;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid #244735;
+      box-shadow: 0 14px 32px rgba(15, 36, 25, 0.18);
+      position: relative;
+    }
+
+    #mutis3dCanvasWrap {
+      width: 100%;
+      height: 520px;
+      position: relative;
+      cursor: grab;
+      background: linear-gradient(180deg, #6ba4d9 0%, #c8e3f5 60%, #2a543b 100%);
+    }
+
+    #mutis3dCanvasWrap:active {
+      cursor: grabbing;
+    }
+
+    .sim3d-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .sim3d-hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sim3d-pill {
+      background: rgba(13, 31, 22, 0.82);
+      backdrop-filter: blur(6px);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sim3d-pill.evac-active {
+      background: rgba(185, 28, 28, 0.92);
+      border-color: #fca5a5;
+      animation: pulseEvac 1.2s infinite;
+    }
+
+    @keyframes pulseEvac {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .sim3d-hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      background: rgba(12, 28, 20, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 16px;
+      color: #f0f7f3;
+      z-index: 5;
+    }
+
+    .sim3d-hud-bottom strong {
+      display: block;
+      font-size: 14px;
+      color: #86efac;
+      margin-bottom: 3px;
+    }
+
+    .sim3d-hud-bottom.evac-mode strong {
+      color: #fca5a5;
+    }
+
+    .sim3d-hud-bottom p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.48;
+      opacity: 0.94;
+    }
+
+    .sim3d-controls-bar {
+      background: #132c20;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #244735;
+    }
+
+    .sim3d-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sim3d-btn {
+      border: 1px solid #35664d;
+      background: #1d4431;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sim3d-btn:hover {
+      background: #285c43;
+    }
+
+    .sim3d-btn.primary {
+      background: #16a34a;
+      border-color: #22c55e;
+    }
+
+    .sim3d-btn.primary:hover {
+      background: #15803d;
+    }
+
+    .sim3d-btn.danger {
+      background: #dc2626;
+      border-color: #f87171;
+    }
+
+    .sim3d-btn.danger:hover {
+      background: #b91c1c;
+    }
+
+    .sim3d-btn.active-cam {
+      background: #f59e0b;
+      border-color: #fbbf24;
+      color: #111827;
+    }
+
+    .sim3d-side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sim3d-panel-box {
+      background: #ffffff;
+      border: 1px solid #dbe7e0;
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .sim3d-panel-box h3 {
+      margin: 0 0 8px;
+      font-size: 15.5px;
+      color: #153626;
+    }
+
+    .sim3d-pos-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .sim3d-pos-btn {
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #d5e3db;
+      background: #f7fbf8;
+      color: #153626;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .sim3d-pos-btn:hover {
+      background: #e7f0eb;
+    }
+
+    .sim3d-pos-btn.active {
+      background: #153626;
+      color: #ffffff;
+      border-color: #153626;
+    }
+
+    .sim3d-prep-meter {
+      height: 8px;
+      background: #e2ece6;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+
+    .sim3d-prep-fill {
+      height: 100%;
+      width: 40%;
+      background: #16a34a;
+      transition: width 0.25s ease;
+    }
+
+    .sim3d-prep-fill.evac {
+      background: #dc2626;
+    }
+
+    .sim3d-evac-log {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: #7f1d1d;
+      line-height: 1.55;
+      margin-top: 10px;
+    }
+
+    .sim3d-evac-log strong {
+      display: block;
+      color: #991b1b;
+      margin-bottom: 4px;
+    }
+
+    /* ==========================================
+       STYLING VIDEO INTERAKTIF BERANDA (TIAP 1 MENIT)
+    =========================================== */
+    .interactive-video-section {
+      margin-top: 24px;
+      background: #ffffff;
+      border: 1px solid #dbe7e0;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(21, 54, 38, 0.05);
+    }
+
+    .iv-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .iv-link-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f2f7f4;
+      border: 1px solid #cfe0d6;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      color: #153626;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .iv-link-box:hover {
+      background: #e5efe9;
+    }
+
+    .iv-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .iv-player-wrap {
+      position: relative;
+      background: #0d1d15;
+      border-radius: 14px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+    }
+
+    .iv-player-wrap video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      background: #0d1d15;
+    }
+
+    .iv-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #3b5246;
+    }
+
+    .iv-checkpoint-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .iv-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #eef4f0;
+      color: #3d5448;
+      border: 1px solid #d4e2d9;
+      cursor: pointer;
+    }
+
+    .iv-pill.done {
+      background: #dcfce7;
+      color: #14532d;
+      border-color: #86efac;
+    }
+
+    .iv-pill.active {
+      background: #153626;
+      color: #ffffff;
+      border-color: #153626;
+    }
+
+    .iv-quiz-panel {
+      background: #f7fbf8;
+      border: 1px solid #d7e5dc;
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .iv-quiz-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      background: #153626;
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .iv-question {
+      font-size: 15px;
+      font-weight: 700;
+      color: #153626;
+      line-height: 1.5;
+      margin: 0 0 12px;
+    }
+
+    .iv-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .iv-option-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbdcd2;
+      background: #ffffff;
+      color: #1d3328;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .iv-option-btn:hover:not(:disabled) {
+      border-color: #153626;
+      background: #eef5f1;
+    }
+
+    .iv-option-btn.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+      font-weight: 700;
+    }
+
+    .iv-option-btn.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .iv-feedback {
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .iv-feedback.show {
+      display: block;
+    }
+
+    .iv-feedback.ok {
+      background: #dcfce7;
+      color: #14532d;
+    }
+
+    .iv-feedback.err {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .iv-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .iv-continue-btn {
+      flex: 1;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 10px;
+      background: #153626;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .iv-continue-btn:disabled {
+      background: #9fb2a8;
+      cursor: not-allowed;
+    }
+
+    .iv-step-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #153626;
+      background: #ffffff;
+      color: #153626;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .iv-step-btn:hover {
+      background: #e7f0eb;
+    }
+
+    @media (max-width: 1024px) {
+      .sim3d-shell {
+        grid-template-columns: 1fr;
+      }
+
+      #mutis3dCanvasWrap {
+        height: 410px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .iv-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .profil-highlights {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .profil-facts {
+        grid-template-columns: 1fr;
+      }
+
+      #page-profil .mountain-art,
+      #page-profil .mountain-art img {
+        height: 260px;
+      }
+    }
+
+    #ivPlayerWrap2.iv-portrait-wrap {
+      aspect-ratio: 9 / 16;
+      max-width: 390px;
+      width: 100%;
+      margin: 0 auto;
+      background: #07090b;
+      border-radius: 14px;
+      border: 1px solid #26323b;
+      box-shadow: 0 12px 28px rgba(7, 9, 11, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #ivPlayerWrap2.iv-portrait-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #07090b;
+    }
+
+    /* Pengaman agar teks hero tidak keluar/terpotong */
+    .hero {
+      box-sizing: border-box;
+      width: 100%;
+    }
+    .hero-content {
+      width: min(100%, 540px);
+      max-width: 540px;
+      min-width: 0;
+      margin: 0;
+    }
+    .hero h2,
+    .hero p {
+      overflow-wrap: break-word;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+  <!-- ==========================================
+       02. SIDEBAR / MENU NAVIGASI
+  =========================================== -->
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#" aria-label="Mutis Explore beranda" data-page="beranda">
+      <span class="brand-icon">⛰</span>
+      <span>
+        <strong>MUTIS</strong>
+        <small>EXPLORE</small>
+      </span>
+    </a>
+
+    <div class="side-label">MENU UTAMA</div>
+
+    <nav class="nav-menu" aria-label="Navigasi utama">
+      <button class="nav-link active" data-page="beranda"><span>⌂</span> Beranda</button>
+      <button class="nav-link" data-page="profil"><span>◈</span> Profil Gunung</button>
+      <button class="nav-link" data-page="jalur"><span>⌁</span> Jalur Pendakian</button>
+      <button class="nav-link" data-page="peta"><span>◎</span> Peta Navigasi GPS</button>
+      <button class="nav-link" data-page="elevasi"><span>⌁</span> Profil Elevasi</button>
+      <button class="nav-link" data-page="persiapan"><span>▣</span> Persiapan</button>
+      <button class="nav-link" data-page="virtual-lab"><span>▣</span> Lab Virtual</button>
+      <button class="nav-link" data-page="simulasi-3d"><span>⛰</span> Simulasi 3D: Jalur &amp; Evakuasi</button>
+      <button class="nav-link" data-page="galeri"><span>▧</span> Galeri</button>
+      <button class="nav-link" data-page="asisten"><span>✧</span> Asisten Digital</button>
+      <button class="nav-link" data-page="tentang-kelompok"><span>👥</span> Tentang Kelompok</button>
+    </nav>
+
+    <div class="sidebar-note">
+      <span class="note-icon">🌿</span>
+      <strong>Jaga alam, jaga keselamatan.</strong>
+      <p>Jelajahi alam dengan persiapan dan informasi yang benar.</p>
+    </div>
+
+    <div class="side-footer">
+      Proyek Pembelajaran Multimedia<br>
+      Informatika · Semester VII
+    </div>
+  </aside>
+
+  <!-- ==========================================
+       03. KONTEN UTAMA WEBSITE
+  =========================================== -->
+  <main class="main-content">
+
+    <!-- ==========================================
+         04. HEADER / TOPBAR
+    =========================================== -->
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Buka menu">☰</button>
+      <div>
+        <p class="eyebrow">PORTAL INFORMASI PENDAKIAN</p>
+        <h1 id="pageTitle">Jelajahi Keindahan Gunung Mutis</h1>
+      </div>
+      <span class="top-pill">NTT · INDONESIA</span>
+    </header>
+
+    <!-- ==========================================
+         05. HALAMAN BERANDA
+    =========================================== -->
+    <section class="page active" id="page-beranda">
+      <div class="hero beranda-foto">
+        <div class="hero-content">
+          <span class="hero-tag">WISATA ALAM NUSA TENGGARA TIMUR</span>
+          <h2>Jelajahi Keindahan<br><em>Gunung Mutis</em></h2>
+          <p>
+            Kenali pesona sabana dataran tinggi, hutan bonsai ampupu purba,
+            dan puncak tertinggi di Pulau Timor bagian Indonesia dengan
+            panduan informasi serta perencanaan perjalanan yang terstruktur.
+          </p>
+          <button class="btn btn-light" data-go="simulasi-3d" type="button">
+            Coba Simulasi Mendaki 3D <span>→</span>
+          </button>
+        </div>
+        <div class="hero-mark">
+          MUTIS<br>
+          <small>EXPLORE</small>
+        </div>
+      </div>
+
+      <!-- VIDEO INTERAKTIF BERANDA (BERHENTI TIAP 1 MENIT) -->
+      <div class="interactive-video-section" id="berandaVideoSection">
+        <div class="iv-top-bar">
+          <div>
+            <span class="eyebrow">VIDEO EDUKASI INTERAKTIF</span>
+            <h2 style="margin:2px 0 0;">Pesona Gunung Mutis (Jeda Pertanyaan Tiap 1 Menit)</h2>
+          </div>
+          <a id="videoSourceLink" class="iv-link-box" href="vidio_pesona.mp4" target="_blank" rel="noopener noreferrer">
+            <span>▶</span>
+            <span>Buka File Video (vidio_pesona.mp4)</span>
+            <span>↗</span>
+          </a>
+        </div>
+
+        <div class="iv-grid">
+          <div>
+            <div class="iv-player-wrap" id="ivPlayerWrap">
+              <video id="mutisLocalVideo" src="vidio_pesona.mov" controls playsinline preload="metadata">
+                Browser Anda tidak mendukung pemutar video HTML5.
+              </video>
+            </div>
+
+            <div class="iv-status-bar">
+              <span>Waktu putar: <strong id="ivCurrentTime">00:00</strong></span>
+              <div class="iv-checkpoint-pills" id="ivCheckpointPills"></div>
+            </div>
+          </div>
+
+          <aside class="iv-quiz-panel" id="ivQuizPanel">
+            <span class="iv-quiz-badge" id="ivBadge">MENUNGGU MENIT KE-1</span>
+            <h3 class="iv-question" id="ivQuestionText">
+              Putar video vidio_pesona.mp4 untuk memulai. Setiap melewati 1 menit (01:00, 02:00, 03:00, dst.), video akan otomatis berhenti dan menampilkan pertanyaan sesuai pembahasan pada menit tersebut.
+            </h3>
+            <div class="iv-options" id="ivOptionsBox"></div>
+            <div class="iv-feedback" id="ivFeedbackBox"></div>
+            <div class="iv-btn-row">
+              <button type="button" class="iv-continue-btn" id="ivContinueBtn" disabled>
+                Lanjutkan Menonton Video →
+              </button>
+              <button type="button" class="iv-step-btn" id="ivNextQuizBtn" title="Langsung buka pertanyaan menit berikutnya untuk pengujian">
+                Uji Menit Berikutnya
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- VIDEO KEDUA BERANDA (vidio_penje.mp4 - PEMUTARAN BIASA TANPA KUIS) -->
+      <div class="interactive-video-section" id="berandaVideoSection2">
+        <div class="iv-top-bar">
+          <div>
+            <span class="eyebrow">VIDEO PENJELASAN</span>
+            <h2 style="margin:2px 0 0;">Penjelasan Gunung Mutis</h2>
+          </div>
+          <a id="videoSourceLink2" class="iv-link-box" href="VIDIO_PENJE.mp4" target="_blank" rel="noopener noreferrer">
+            <span>▶</span>
+            <span>Buka File Video (vidio_penje.mp4)</span>
+            <span>↗</span>
+          </a>
+        </div>
+
+        <div class="iv-player-wrap iv-portrait-wrap" id="ivPlayerWrap2">
+          <video id="mutisLocalVideo2" src="VIDIO_PENJE.mp4" controls playsinline preload="metadata">
+            Browser Anda tidak mendukung pemutar video HTML5.
+          </video>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">MUTIS EXPLORE</span>
+          <h2>Jelajahi portal</h2>
+        </div>
+        <p>Pilih modul informasi untuk memahami karakter alam, rute, dan persiapan pendakian.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card" data-go="profil">
+          <div class="feature-icon">⛰</div>
+          <h3>Profil Gunung</h3>
+          <p>Pelajari karakteristik geografis, ekosistem unik, adat istiadat, serta nilai konservasi Gunung Mutis.</p>
+          <span class="card-arrow">Buka halaman →</span>
+        </article>
+
+        <article class="feature-card" data-go="jalur">
+          <div class="feature-icon">⌁</div>
+          <h3>Jalur Pendakian</h3>
+          <p>Eksplorasi jarak tempuh, estimasi waktu, profil ketinggian, dan titik pemberhentian.</p>
+          <span class="card-arrow">Buka halaman →</span>
+        </article>
+
+        <article class="feature-card" data-go="simulasi-3d">
+          <div class="feature-icon">🧭</div>
+          <h3>Simulasi Mendaki 3D</h3>
+          <p>Rasakan pengalaman virtual 3D menyusuri sabana, hutan bonsai, puncak, dan rute evakuasi.</p>
+          <span class="card-arrow">Mulai simulasi 3D →</span>
+        </article>
+
+        <article class="feature-card" data-go="persiapan">
+          <div class="feature-icon">▣</div>
+          <h3>Persiapan</h3>
+          <p>Cek daftar perlengkapan wajib, mitigasi cuaca dingin, dan etika konservasi.</p>
+          <span class="card-arrow">Buka halaman →</span>
+        </article>
+      </div>
+
+      <div class="notice">
+        <strong>Perhatian:</strong>
+        Website ini merupakan prototipe pembelajaran multimedia.
+        Data jalur, estimasi waktu, dan titik koordinat disusun sebagai referensi edukasi.
+        Selalu lakukan registrasi, penghormatan terhadap aturan adat setempat, serta
+        verifikasi kondisi cuaca dan izin masuk kepada pengelola kawasan resmi sebelum mendaki.
+      </div>
+    </section>
+
+    <!-- ==========================================
+         06. HALAMAN PROFIL GUNUNG MUTIS
+    =========================================== -->
+    <section class="page" id="page-profil">
+      <style>
+        .profil-tab-figure {
+          margin: 0 0 14px;
+          border-radius: 12px;
+          overflow: hidden;
+          border: 1px solid #d5e4db;
+          background: #eef5f0;
+        }
+
+        .profil-tab-figure img {
+          width: 100%;
+          max-height: 340px;
+          object-fit: cover;
+          display: block;
+        }
+
+        .profil-tab-figure figcaption {
+          padding: 8px 12px;
+          font-size: 12px;
+          font-weight: 600;
+          color: #3b5246;
+          background: #f2f7f4;
+          border-top: 1px solid #e1ece5;
+        }
+
+        @media (max-width: 768px) {
+          .profil-tab-figure img {
+            max-height: 230px;
+          }
+        }
+      </style>
+
+      <div class="page-intro">
+        <span class="eyebrow">TENTANG KAWASAN</span>
+        <h2>Profil Gunung Mutis</h2>
+        <p>
+          Mengenal lebih dekat lanskap atap Pulau Timor di Nusa Tenggara Timur—perpaduan
+          padang sabana luas, tegakan hutan bonsai alami berusia ratusan tahun, tata nilai
+          adat masyarakat Timor, dan kawasan hulu penyangga kehidupan bersama.
+        </p>
+      </div>
+
+      <div class="profile-layout">
+        <div class="mountain-art">
+          <img src="taman.jpg" alt="Pemandangan Gunung Mutis dan papan kawasan konservasi">
+          <span class="art-caption">KAWASAN MUTIS · TIMOR BARAT, NTT</span>
+        </div>
+
+        <div class="content-card">
+          <h3>Mengenal Gunung Mutis (Nuaf Nefomasi)</h3>
+
+          <div class="profil-facts">
+            <div class="profil-fact-item">
+              <small>Ketinggian Puncak</small>
+              <strong>2.427 mdpl</strong>
+            </div>
+            <div class="profil-fact-item">
+              <small>Wilayah Geografis</small>
+              <strong>Pulau Timor, NTT</strong>
+            </div>
+            <div class="profil-fact-item">
+              <small>Nilai Budaya &amp; Alam</small>
+              <strong>Adat Timor &amp; Sabana</strong>
+            </div>
+          </div>
+
+          <div class="profil-tabs" role="tablist" aria-label="Aspek informasi Gunung Mutis">
+            <button type="button" class="profil-tab-btn active" data-profil-tab="umum">Gambaran Kawasan</button>
+            <button type="button" class="profil-tab-btn" data-profil-tab="adat">Adat &amp; Kearifan Lokal</button>
+            <button type="button" class="profil-tab-btn" data-profil-tab="ekosistem">Ekosistem &amp; Flora</button>
+            <button type="button" class="profil-tab-btn" data-profil-tab="iklim">Iklim &amp; Karakter Alam</button>
+            <button type="button" class="profil-tab-btn" data-profil-tab="konservasi">Tata Nilai &amp; Konservasi</button>
+          </div>
+
+          <div class="profil-tab-panel" id="profilTabPanel"></div>
+
+          <div class="profil-highlights">
+            <div class="highlight-box">
+              <strong>Ruang Adat &amp; Penghormatan Leluhur</strong>
+              Dalam pandangan masyarakat adat Timor, gunung dan hutan memiliki makna sakral serta aturan adat (<em>pamali</em>/ketentuan lokal) yang mengatur bagaimana manusia berinteraksi dengan alam.
+            </div>
+            <div class="highlight-box">
+              <strong>Menara Air Pulau Timor</strong>
+              Kawasan hulu hutan pegunungan Mutis menjadi daerah tangkapan hujan utama yang memasok sumber air bersih bagi berbagai daerah aliran sungai di Timor Barat.
+            </div>
+            <div class="highlight-box">
+              <strong>Fenomena Hutan Bonsai Purba</strong>
+              Pohon ampupu (<em>Eucalyptus urophylla</em>) tumbuh berkelok unik akibat embusan angin gunung dan suhu dingin, diselimuti lumut alami yang eksotis.
+            </div>
+          </div>
+
+          <h3>Prinsip Berkunjung, Adat &amp; Etika Konservasi</h3>
+          <ul>
+            <li><strong>Menghormati Adat &amp; Pemangku Kawasan:</strong> Menyapa dan mengikuti arahan tetua adat, pemandu lokal, serta pengelola kawasan sebelum memasuki wilayah hutan atau titik yang dianggap sakral.</li>
+            <li><strong>Menjaga Sopan Santun &amp; Pantangan Lokal:</strong> Tidak berkata kasar, berteriak berlebihan, berperilaku tidak senonoh, atau melanggar batas-batas area yang dihormati masyarakat adat.</li>
+            <li><strong>Perizinan Resmi:</strong> Wajib melapor dan mematuhi prosedur masuk yang ditetapkan oleh pengelola kawasan konservasi maupun pemerintahan/kelembagaan desa setempat.</li>
+            <li><strong>Zero Waste (Bawa Turun Sampah):</strong> Tidak meninggalkan sampah plastik, puntung rokok, atau sisa logistik apa pun di area sabana maupun jalur hutan.</li>
+            <li><strong>Perlindungan Flora &amp; Fauna:</strong> Dilarang memetik tumbuhan, mengupas kulit pohon ampupu, mengambil lumut, atau mengganggu satwa liar endemik.</li>
+          </ul>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const dataPenjelasanProfil = {
+            umum: {
+              judul: "Gambaran Kawasan Gunung Mutis (Nuaf Nefomasi)",
+              gambar: "kw.jpg",
+              alt: "Hamparan sabana dan perbukitan kawasan Gunung Mutis",
+              caption: "Lanskap sabana terbuka dan bukit pegunungan di kawasan Mutis, Timor Barat, NTT",
+              isi: `
+                <p>
+                  <strong>Gunung Mutis</strong> (dikenal masyarakat lokal sebagai <em>Nuaf Nefomasi</em>)
+                  merupakan titik tertinggi di Pulau Timor bagian Indonesia dengan ketinggian mencapai
+                  <strong>2.427 meter di atas permukaan laut (mdpl)</strong>. Kawasan ini membentang di wilayah
+                  dataran tinggi Timor Barat, Nusa Tenggara Timur, dan berfungsi sebagai benteng ekologis utama.
+                </p>
+                <p>
+                  Berbeda dengan gunung berapi di Jawa atau Bali yang memiliki kawah terbuka, Mutis merupakan
+                  pegunungan non-vulkanik dengan puncak yang tertutup vegetasi hutan pegunungan lebat,
+                  dikelilingi hamparan sabana sejuk serta gugusan bukit batu kapur dan marmer.
+                </p>
+              `
+            },
+            adat: {
+              judul: "Adat & Kearifan Lokal Masyarakat Timor",
+              gambar: "adt.jpg",
+              alt: "Masyarakat adat berbusana tenun di kawasan hutan Gunung Mutis",
+              caption: "Kebersamaan dan penghormatan adat masyarakat di kawasan hutan Gunung Mutis",
+              isi: `
+                <p>
+                  Dalam tradisi masyarakat adat di sekitar kawasan Mutis dan Timor Barat, gunung serta hutan tidak
+                  dipandang sekadar bentang alam fisik, melainkan ruang hidup yang memiliki <strong>nilai sakral,
+                  identitas budaya, dan ikatan spiritual</strong> dengan leluhur serta keseimbangan alam.
+                </p>
+                <p>
+                  Kearifan adat tercermin melalui penghormatan terhadap tetua adat dan pemangku kawasan,
+                  aturan sopan santun saat melintas di wilayah hutan dan sabana, serta kesadaran kolektif
+                  untuk menjaga kelestarian pohon, mata air, dan ruang hidup bersama agar tidak rusak oleh
+                  keserakahan maupun kelalaian.
+                </p>
+                <p>
+                  Bagi pengunjung dan pendaki, sikap menghormati adat berarti bersikap rendah hati,
+                  meminta izin dan arahan sebelum memasuki kawasan, menjaga tutur kata dan perilaku,
+                  serta mengikuti petunjuk pemandu maupun pengelola lokal.
+                </p>
+              `
+            },
+            ekosistem: {
+              judul: "Ekosistem & Flora Khas Dataran Tinggi Mutis",
+              gambar: "flora.jpg",
+              alt: "Ekosistem hutan pegunungan hijau dan pohon ampupu berlumut di Gunung Mutis",
+              caption: "Ekosistem hutan pegunungan dan vegetasi pohon ampupu berlumut di Gunung Mutis",
+              isi: `
+                <p>
+                  Keunikan utama kawasan Mutis terletak pada peralihan ekosistemnya: mulai dari padang rumput
+                  <strong>sabana dataran tinggi</strong> di bagian bawah hingga <strong>hutan lumut pegunungan</strong>
+                  di zona atas. Kawasan ini didominasi oleh tegakan pohon <strong>Ampupu</strong>
+                  (<em>Eucalyptus urophylla</em>) yang tumbuh berkelok alami seperti bonsai raksasa.
+                </p>
+                <p>
+                  Selain flora khas pegunungan kering-lembap Nusa Tenggara, kawasan ini juga menjadi habitat
+                  penting bagi beragam burung endemik Timor, mamalia kecil, serta serangga hutan pegunungan.
+                </p>
+              `
+            },
+            iklim: {
+              judul: "Iklim & Karakter Alam Pegunungan Mutis",
+              gambar: "iklim.jpg",
+              alt: "Suasana kabut tebal yang menyelimuti pepohonan dataran tinggi Gunung Mutis",
+              caption: "Kabut pegunungan dan udara dingin khas dataran tinggi Gunung Mutis",
+              isi: `
+                <p>
+                  Sebagai salah satu wilayah tertinggi di Nusa Tenggara Timur, iklim di Gunung Mutis jauh lebih
+                  dingin dibandingkan pesisir Kupang maupun kota-kota dataran rendah di Timor. Suhu udara berkisar
+                  antara <strong>8°C hingga 18°C</strong>, bahkan bisa turun lebih rendah saat malam hari atau puncak musim angin.
+                </p>
+                <p>
+                  Kabut tebal sering turun mulai menjelang siang hingga sore hari, sehingga jarak pandang dapat
+                  berkurang drastis. Karena itulah pendakian sangat disarankan dimulai sejak pagi hari.
+                </p>
+              `
+            },
+            konservasi: {
+              judul: "Tata Nilai & Konservasi Kawasan",
+              gambar: "nilai.jpg",
+              alt: "Lembah pegunungan dan aliran air di kawasan konservasi Gunung Mutis",
+              caption: "Kawasan lembah dan sumber air pegunungan yang dijaga melalui nilai konservasi",
+              isi: `
+                <p>
+                  Bagi masyarakat adat sekitar Mutis, hutan dan gunung dipandang sebagai ruang hidup yang sakral
+                  dan penopang utama ketersediaan mata air sepanjang tahun. Kearifan lokal menjaga keseimbangan
+                  antara pemanfaatan tradisional yang terbatas dan kelestarian hutan.
+                </p>
+                <p>
+                  Setiap pengunjung diharapkan mematuhi aturan pengelola kawasan konservasi maupun ketentuan adat
+                  setempat, tidak meninggalkan sampah sedikit pun, serta menghormati tradisi dan pemandu lokal
+                  yang mendampingi perjalanan.
+                </p>
+              `
+            }
+          };
+
+          function tampilkanTabProfil(key) {
+            const tombolList = document.querySelectorAll("#page-profil [data-profil-tab]");
+            const panel = document.getElementById("profilTabPanel");
+            if (!panel) return;
+
+            const item = dataPenjelasanProfil[key] || dataPenjelasanProfil.umum;
+            tombolList.forEach((btn) => {
+              const aktif = btn.getAttribute("data-profil-tab") === key;
+              btn.classList.toggle("active", aktif);
+              btn.setAttribute("aria-selected", aktif ? "true" : "false");
+            });
+
+            const gambarHtml = item.gambar
+              ? `
+                <figure class="profil-tab-figure">
+                  <img src="${item.gambar}" alt="${item.alt || item.judul}" loading="lazy">
+                  ${item.caption ? `<figcaption>${item.caption}</figcaption>` : ""}
+                </figure>
+              `
+              : "";
+
+            panel.innerHTML = `
+              ${gambarHtml}
+              <h4 style="margin:0 0 8px; color:#153626; font-size:15px;">${item.judul}</h4>
+              ${item.isi}
+            `;
+          }
+
+          document.addEventListener("click", function (e) {
+            const btn = e.target.closest("#page-profil [data-profil-tab]");
+            if (!btn) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            tampilkanTabProfil(btn.getAttribute("data-profil-tab"));
+          }, true);
+
+          if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", () => tampilkanTabProfil("umum"));
+          } else {
+            tampilkanTabProfil("umum");
+          }
+          setTimeout(() => tampilkanTabProfil("umum"), 50);
+        })();
+      </script>
+    </section>
+
+    <!-- ==========================================
+         07. HALAMAN JALUR PENDAKIAN
+    =========================================== -->
+    <section class="page" id="page-jalur">
+      <div class="page-intro">
+        <span class="eyebrow">PILIHAN RUTE</span>
+        <h2>Jalur Pendakian</h2>
+        <p>
+          Pilih jalur untuk mengeksplorasi detail jarak tempuh, estimasi durasi perjalanan,
+          profil ketinggian, serta karakteristik medan di setiap titik pos kawasan Gunung Mutis.
+        </p>
+      </div>
+
+      <div class="route-selector route-selector-wrap">
+        <div class="route-selector-left">
+          <label for="routeSelect">Pilih jalur eksplorasi</label>
+          <select id="routeSelect">
+            <option value="A">Jalur A — Fatumnasi ke Puncak (2.427 mdpl)</option>
+            <option value="B">Jalur B — Eksplorasi Sabana &amp; Hutan Bonsai</option>
+          </select>
+        </div>
+        <span class="route-badge" id="routeBadge">Tingkat: Moderat • Suhu 8°C–16°C</span>
+      </div>
+
+      <div class="stats-grid" id="routeStats"></div>
+
+      <div class="two-column">
+        <div class="content-card">
+          <h3 id="routeName">Jalur A — Fatumnasi ke Puncak Mutis (2.427 mdpl)</h3>
+          <p id="routeDescription"></p>
+          <h4>Segmen &amp; Titik perjalanan</h4>
+          <ol id="routeStops" class="stop-list"></ol>
+        </div>
+
+        <div class="content-card">
+          <h3>Catatan keselamatan</h3>
+          <ul id="routeSafety" class="safety-list"></ul>
+          <button class="btn btn-primary" data-go="simulasi-3d">
+            Simulasikan jalur ini di 3D →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         08. HALAMAN PETA NAVIGASI GPS
+    =========================================== -->
+    <section class="page" id="page-peta">
+      <div class="page-intro">
+        <span class="eyebrow">PETA GPS INTERAKTIF &amp; GOOGLE MAPS</span>
+        <h2>Peta Navigasi GPS</h2>
+        <p>
+          Peta berbasis koordinat GPS untuk memantau alur <strong>Titik Awal</strong>,
+          <strong>Pos 1</strong>, <strong>Pos 2</strong>, <strong>Pos 3</strong>,
+          <strong>Pos 4</strong>, hingga <strong>Puncak</strong> Gunung Mutis, serta
+          membuka titik koordinat langsung di <strong>Google Maps</strong>.
+        </p>
+      </div>
+
+      <div class="map-toolbar">
+        <label for="mapRouteSelect">Jalur:</label>
+        <select id="mapRouteSelect">
+          <option value="A">Jalur A — Fatumnasi ke Puncak (6 Titik)</option>
+          <option value="B">Jalur B — Jelajah Sabana &amp; Bonsai (6 Titik)</option>
+        </select>
+
+        <label for="gpsLayerSelect">Layer Peta:</label>
+        <select id="gpsLayerSelect">
+          <option value="topo">Peta Topografi (OpenTopoMap)</option>
+          <option value="sat">Citra Satelit (Esri World Imagery)</option>
+          <option value="street">Peta Jalan &amp; Wilayah (Esri Street)</option>
+        </select>
+
+        <span class="map-legend">
+          <i></i> Garis alur koordinat GPS
+        </span>
+      </div>
+
+      <div class="map-layout">
+        <div class="map-panel">
+          <div id="mutisGpsMap" class="gps-map-box" aria-label="Peta GPS jalur pendakian Gunung Mutis"></div>
+          <div class="gps-pos-pills" id="gpsPosChips" aria-label="Pilih titik GPS"></div>
+        </div>
+
+        <aside class="content-card point-info">
+          <span class="eyebrow">KOORDINAT GPS &amp; ALUR MAPS</span>
+          <h3 id="pointName">Titik Awal</h3>
+          <div class="gps-coord-badge" id="pointCoords">Lat: -9.560500, Lng: 124.227600</div>
+          <p id="pointDescription">Pilih salah satu titik pada peta GPS atau tombol pos di bawah peta.</p>
+          <div class="point-meta" id="pointMeta">Informasi titik</div>
+
+          <div class="gmaps-actions">
+            <a
+              id="btnOpenMapsPoint"
+              class="gmaps-btn"
+              href="https://www.google.com/maps/search/?api=1&query=-9.5605,124.2276"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>🗺</span>
+              <span>Buka Koordinat di Google Maps</span>
+              <span>↗</span>
+            </a>
+
+            <a
+              id="btnMapsDirections"
+              class="gmaps-btn secondary"
+              href="https://www.google.com/maps/dir/?api=1&origin=-9.5605,124.2276&destination=-9.560911,124.229985&travelmode=walking"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>🧭</span>
+              <span>Arah Alur ke Puncak di Google Maps</span>
+              <span>↗</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         09. HALAMAN PROFIL ELEVASI
+    =========================================== -->
+    <section class="page" id="page-elevasi">
+      <div class="page-intro">
+        <span class="eyebrow">GRAFIK KETINGGIAN</span>
+        <h2>Profil Elevasi</h2>
+        <p>
+          Visualisasi perubahan ketinggian dari titik awal hingga puncak untuk membantu
+          pendaki memperkirakan tingkat kemiringan jalur dan kebutuhan manajemen tenaga.
+        </p>
+      </div>
+
+      <div class="content-card">
+        <div class="chart-header">
+          <div>
+            <h3 id="elevationTitle">Profil Elevasi Jalur A</h3>
+            <p id="elevationSubtitle">Estimasi ketinggian sepanjang jalur pendakian</p>
+          </div>
+          <select id="elevationRouteSelect">
+            <option value="A">Jalur A</option>
+            <option value="B">Jalur B</option>
+          </select>
+        </div>
+
+        <div class="chart-wrap">
+          <svg id="elevationChart" viewBox="0 0 700 300" role="img" aria-label="Grafik elevasi jalur"></svg>
+        </div>
+
+        <div class="chart-foot">
+          <span>Jarak perjalanan (km)</span>
+          <span>Ketinggian (mdpl)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         10. HALAMAN PERSIAPAN PENDAKIAN
+    =========================================== -->
+    <section class="page" id="page-persiapan">
+      <div class="page-intro">
+        <span class="eyebrow">SEBELUM BERANGKAT</span>
+        <h2>Persiapan Pendakian</h2>
+        <p>
+          Gunakan daftar periksa ini sebagai panduan persiapan sebelum mendaki Gunung Mutis.
+          Sesuaikan perlengkapan dengan durasi rute, aturan adat, dan kondisi cuaca dataran tinggi Timor.
+        </p>
+      </div>
+
+      <div class="prep-grid">
+        <article class="content-card">
+          <div class="feature-icon">🎒</div>
+          <h3>Perlengkapan Pribadi</h3>
+          <label class="check-item"><input type="checkbox"> Tas daypack / carrier yang ergonomis</label>
+          <label class="check-item"><input type="checkbox"> Sepatu trekking dengan daya cengkeram baik</label>
+          <label class="check-item"><input type="checkbox"> Jaket hangat (windproof) dan jas hujan</label>
+          <label class="check-item"><input type="checkbox"> Air minum minimal 1,5–2 liter dan logistik</label>
+          <label class="check-item"><input type="checkbox"> Headlamp / senter beserta baterai cadangan</label>
+        </article>
+
+        <article class="content-card">
+          <div class="feature-icon">✚</div>
+          <h3>Keselamatan</h3>
+          <label class="check-item"><input type="checkbox"> Kotak P3K pribadi &amp; perban elastis</label>
+          <label class="check-item"><input type="checkbox"> Obat-obatan pribadi yang dibutuhkan</label>
+          <label class="check-item"><input type="checkbox"> Kontak darurat &amp; peluit survival</label>
+          <label class="check-item"><input type="checkbox"> Prakiraan cuaca &amp; izin kawasan diperiksa</label>
+          <label class="check-item"><input type="checkbox"> Rencana perjalanan dilaporkan ke pos/keluarga</label>
+        </article>
+
+        <article class="content-card">
+          <div class="feature-icon">🌱</div>
+          <h3>Etika Lingkungan &amp; Adat</h3>
+          <label class="check-item"><input type="checkbox"> Melapor &amp; menghormati aturan adat setempat</label>
+          <label class="check-item"><input type="checkbox"> Kantong sampah untuk membawa turun limbah</label>
+          <label class="check-item"><input type="checkbox"> Tidak memetik atau merusak flora endemik</label>
+          <label class="check-item"><input type="checkbox"> Tidak mengganggu atau memberi makan satwa liar</label>
+          <label class="check-item"><input type="checkbox"> Tetap di jalur resmi &amp; patuhi arahan pemandu</label>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         11. HALAMAN GALERI FOTO
+    =========================================== -->
+    <section class="page" id="page-galeri">
+      <style>
+        #page-galeri .gallery-tile {
+          cursor: pointer;
+          position: relative;
+        }
+
+        .galeri-lightbox {
+          position: fixed;
+          inset: 0;
+          background: rgba(7, 17, 12, 0.88);
+          backdrop-filter: blur(6px);
+          display: none;
+          align-items: center;
+          justify-content: center;
+          z-index: 9999;
+          padding: 20px;
+        }
+
+        .galeri-lightbox.open {
+          display: flex;
+        }
+
+        .galeri-lightbox-box {
+          background: #11261b;
+          border: 1px solid #2b523d;
+          border-radius: 16px;
+          max-width: 920px;
+          width: 100%;
+          padding: 16px;
+          color: #ffffff;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .galeri-lightbox-top {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .galeri-lightbox-title {
+          font-size: 14.5px;
+          font-weight: 700;
+          color: #e8f5ee;
+        }
+
+        .galeri-lightbox-controls {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
+        .galeri-lb-btn {
+          border: 1px solid #3c6e53;
+          background: #1b3d2b;
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 700;
+          padding: 6px 12px;
+          border-radius: 8px;
+          cursor: pointer;
+          transition: background 0.15s ease;
+        }
+
+        .galeri-lb-btn:hover {
+          background: #27583e;
+        }
+
+        .galeri-lb-btn.close-btn {
+          background: #991b1b;
+          border-color: #dc2626;
+        }
+
+        .galeri-lb-btn.close-btn:hover {
+          background: #b91c1c;
+        }
+
+        .galeri-zoom-level {
+          font-size: 12px;
+          font-weight: 700;
+          min-width: 48px;
+          text-align: center;
+          color: #a7f3d0;
+        }
+
+        .galeri-lightbox-stage {
+          width: 100%;
+          height: 65vh;
+          max-height: 540px;
+          overflow: auto;
+          background: #09140e;
+          border-radius: 12px;
+          border: 1px solid #224231;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 12px;
+        }
+
+        .galeri-lightbox-stage img {
+          max-width: 100%;
+          max-height: 100%;
+          object-fit: contain;
+          border-radius: 8px;
+          transform-origin: center center;
+          transition: transform 0.18s ease;
+          user-select: none;
+        }
+
+        .galeri-lightbox-hint {
+          font-size: 12px;
+          color: #b7d4c4;
+          margin: 0;
+        }
+      </style>
+
+      <div class="page-intro">
+        <span class="eyebrow">DOKUMENTASI VISUAL</span>
+        <h2>Galeri Gunung Mutis</h2>
+        <p>
+          Kumpulan dokumentasi keindahan sabana, jalur pendakian,
+          dan keunikan vegetasi hutan dataran tinggi Gunung Mutis.
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+        <div class="gallery-tile">
+          <img src="padang.jpeg" alt="Padang Gunung Mutis">
+          <span>01</span>
+          <strong>Padang Sabana Gunung Mutis</strong>
+        </div>
+
+        <div class="gallery-tile">
+          <img src="jalur.jpg" alt="Jalur Pendakian">
+          <span>02</span>
+          <strong>Jalur Pendakian &amp; Punggungan</strong>
+        </div>
+
+        <div class="gallery-tile">
+          <img src="hijau.jpg" alt="Hutan dan Vegetasi">
+          <span>03</span>
+          <strong>Hutan Ampupu &amp; Vegetasi Lumut</strong>
+        </div>
+
+        <div class="gallery-tile">
+          <img src="gunung.jpg" alt="Pemandangan Gunung Mutis">
+          <span>04</span>
+          <strong>Panorama Puncak Gunung Mutis</strong>
+        </div>
+      </div>
+
+      <p class="small-muted">
+        Dokumentasi visual kawasan Gunung Mutis, Nusa Tenggara Timur.
+        Gunakan foto hasil dokumentasi pribadi atau aset dengan izin resmi.
+      </p>
+
+      <div class="galeri-lightbox" id="galeriLightbox" role="dialog" aria-modal="true" aria-label="Pratinjau gambar galeri">
+        <div class="galeri-lightbox-box">
+          <div class="galeri-lightbox-top">
+            <span class="galeri-lightbox-title" id="galeriLightboxTitle">Pratinjau Gambar</span>
+            <div class="galeri-lightbox-controls">
+              <button type="button" class="galeri-lb-btn" id="galeriZoomOut" title="Zoom Out (Perkecil)">− Zoom Out</button>
+              <span class="galeri-zoom-level" id="galeriZoomValue">100%</span>
+              <button type="button" class="galeri-lb-btn" id="galeriZoomIn" title="Zoom In (Perbesar)">+ Zoom In</button>
+              <button type="button" class="galeri-lb-btn" id="galeriZoomReset" title="Reset Ukuran">Reset</button>
+              <button type="button" class="galeri-lb-btn close-btn" id="galeriLightboxClose" title="Tutup">✕ Tutup</button>
+            </div>
+          </div>
+
+          <div class="galeri-lightbox-stage" id="galeriLightboxStage">
+            <img id="galeriLightboxImg" src="" alt="">
+          </div>
+
+          <p class="galeri-lightbox-hint">
+            Klik <strong>− Zoom Out</strong> atau geser scroll mouse ke bawah untuk mengecilkan gambar (rentang 40% – 250%), atau tekan <strong>Esc</strong> untuk menutup.
+          </p>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const lightbox = document.getElementById("galeriLightbox");
+          const lbImg = document.getElementById("galeriLightboxImg");
+          const lbTitle = document.getElementById("galeriLightboxTitle");
+          const zoomValueEl = document.getElementById("galeriZoomValue");
+          const stageEl = document.getElementById("galeriLightboxStage");
+          const btnZoomOut = document.getElementById("galeriZoomOut");
+          const btnZoomIn = document.getElementById("galeriZoomIn");
+          const btnZoomReset = document.getElementById("galeriZoomReset");
+          const btnClose = document.getElementById("galeriLightboxClose");
+
+          if (!lightbox || !lbImg) return;
+
+          let currentScale = 1;
+          const minScale = 0.4;
+          const maxScale = 2.5;
+          const stepScale = 0.15;
+
+          function applyZoom(newScale) {
+            currentScale = Math.max(minScale, Math.min(maxScale, Number(newScale.toFixed(2))));
+            lbImg.style.transform = `scale(${currentScale})`;
+            if (zoomValueEl) {
+              zoomValueEl.textContent = `${Math.round(currentScale * 100)}%`;
+            }
+          }
+
+          function openLightbox(src, title, alt) {
+            lbImg.src = src;
+            lbImg.alt = alt || title || "Gambar Galeri";
+            if (lbTitle) lbTitle.textContent = title || alt || "Pratinjau Gambar";
+            applyZoom(0.85);
+            lightbox.classList.add("open");
+          }
+
+          function closeLightbox() {
+            lightbox.classList.remove("open");
+            lbImg.src = "";
+          }
+
+          document.querySelectorAll("#page-galeri .gallery-tile").forEach((tile) => {
+            tile.addEventListener("click", function () {
+              const img = this.querySelector("img");
+              const caption = this.querySelector("strong");
+              if (!img) return;
+              openLightbox(
+                img.getAttribute("src"),
+                caption ? caption.textContent.trim() : img.alt,
+                img.alt
+              );
+            });
+          });
+
+          if (btnZoomOut) {
+            btnZoomOut.addEventListener("click", () => applyZoom(currentScale - stepScale));
+          }
+          if (btnZoomIn) {
+            btnZoomIn.addEventListener("click", () => applyZoom(currentScale + stepScale));
+          }
+          if (btnZoomReset) {
+            btnZoomReset.addEventListener("click", () => applyZoom(1));
+          }
+          if (btnClose) {
+            btnClose.addEventListener("click", closeLightbox);
+          }
+
+          lightbox.addEventListener("click", function (e) {
+            if (e.target === lightbox) {
+              closeLightbox();
+            }
+          });
+
+          if (stageEl) {
+            stageEl.addEventListener(
+              "wheel",
+              function (e) {
+                if (!lightbox.classList.contains("open")) return;
+                e.preventDefault();
+                if (e.deltaY > 0) {
+                  applyZoom(currentScale - stepScale);
+                } else {
+                  applyZoom(currentScale + stepScale);
+                }
+              },
+              { passive: false }
+            );
+          }
+
+          document.addEventListener("keydown", function (e) {
+            if (!lightbox.classList.contains("open")) return;
+            if (e.key === "Escape") closeLightbox();
+            if (e.key === "-" || e.key === "_") applyZoom(currentScale - stepScale);
+            if (e.key === "=" || e.key === "+") applyZoom(currentScale + stepScale);
+          });
+        })();
+      </script>
+    </section>
+
+    <!-- ==========================================
+         HALAMAN LAB VIRTUAL
+    =========================================== -->
+    <section class="page" id="page-virtual-lab">
+      <div class="page-intro">
+        <span class="eyebrow">PEMBELAJARAN INTERAKTIF</span>
+        <h2>Virtual Lab Multimedia</h2>
+        <p>
+          Laboratorium pembelajaran Pra-Produksi
+          dan Navigasi Multimedia Interaktif.
+        </p>
+      </div>
+
+      <iframe
+        src="virtual_lab_multimedia_mutis_explore_ntt (1).html"
+        title="Virtual Lab Pra-Produksi dan Navigasi Multimedia"
+        style="width:100%; height:850px; border:none; border-radius:12px;"
+        allowfullscreen>
+      </iframe>
+    </section>
+
+    <!-- ==========================================
+         HALAMAN SIMULASI 3D: JALUR, PERSIAPAN & EVAKUASI
+    =========================================== -->
+    <section class="page" id="page-simulasi-3d">
+      <div class="page-intro">
+        <span class="eyebrow">PENGALAMAN VIRTUAL 3D PENDAKIAN</span>
+        <h2>Simulasi 3D: Jalur, Persiapan &amp; Evakuasi Gunung Mutis</h2>
+        <p>
+          Simulasi perjalanan 3D secara berurutan dari <strong>Papan Selamat Datang</strong> →
+          <strong>Jalan ke Mutis</strong> → <strong>Hutan Bonsai</strong> → <strong>Hutan Menuju Padang Mutis</strong> →
+          <strong>Padang Mutis</strong> → <strong>Hutan Menuju Puncak Gunung Mutis</strong> →
+          <strong>Puncak Gunung Mutis</strong>, lengkap dengan animasi pendaki dan anak panah 3D yang bergerak aktif.
+        </p>
+      </div>
+
+      <div class="sim3d-shell">
+        <div class="sim3d-viewport-card">
+          <div id="mutis3dCanvasWrap">
+            <div class="sim3d-hud-top">
+              <div class="sim3d-hud-pills">
+                <span class="sim3d-pill" id="hudElevasi">⛰ Elevasi: 1.800 mdpl</span>
+                <span class="sim3d-pill" id="hudJarak">📏 Jarak: 0,0 / 7,2 km</span>
+                <span class="sim3d-pill" id="hudSuhu">🌡 Suhu: 16°C (Gerbang Masuk)</span>
+              </div>
+              <span class="sim3d-pill" id="hudModeStatus">MODE: PENDAKIAN NORMAL</span>
+            </div>
+
+            <div class="sim3d-hud-bottom" id="hudNarasiBox">
+              <strong id="hudTitikJudul">1. Papan Selamat Datang Kawasan Mutis (1.800 mdpl)</strong>
+              <p id="hudTitikDesc">
+                Animasi pendakian aktif berjalan otomatis. Anda juga dapat menjeda, melompat ke tahap tertentu, mengganti kamera POV, atau menjalankan simulasi evakuasi darurat.
+              </p>
+            </div>
+          </div>
+
+          <div class="sim3d-controls-bar">
+            <div class="sim3d-btn-group">
+              <button type="button" class="sim3d-btn primary" id="btn3dWalkToggle">⏸ Jeda Perjalanan</button>
+              <button type="button" class="sim3d-btn" id="btn3dStepNext">Tahap Berikutnya →</button>
+              <button type="button" class="sim3d-btn" id="btn3dReset">↺ Ulang dari Awal</button>
+            </div>
+
+            <div class="sim3d-btn-group">
+              <button type="button" class="sim3d-btn active-cam" id="btnCamOrbit">🎥 Kamera 3D Panorama</button>
+              <button type="button" class="sim3d-btn" id="btnCamPov">👁 Sudut Pandang Pendaki (POV)</button>
+              <button type="button" class="sim3d-btn danger" id="btnSimEvakuasi">🚨 Simulasi Evakuasi Darurat</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="sim3d-side-panel">
+          <div class="sim3d-panel-box">
+            <h3>1. Persiapan Sebelum Mendaki</h3>
+            <p style="margin:0; font-size:12.5px; color:#4b6155;">
+              Kesiapan perlengkapan: <strong id="prepScoreText">2 / 5 item (40%)</strong>
+            </p>
+            <div class="sim3d-prep-meter">
+              <div class="sim3d-prep-fill" id="prepScoreBar"></div>
+            </div>
+            <label class="check-item"><input type="checkbox" class="sim3d-prep-chk" checked> Lapor izin resmi &amp; penghormatan adat Fatumnasi</label>
+            <label class="check-item"><input type="checkbox" class="sim3d-prep-chk" checked> Sepatu trekking &amp; air minum 2 liter</label>
+            <label class="check-item"><input type="checkbox" class="sim3d-prep-chk"> Jaket windproof &amp; thermal blanket (anti hipotermia)</label>
+            <label class="check-item"><input type="checkbox" class="sim3d-prep-chk"> Peluit survival &amp; headlamp cadangan</label>
+            <label class="check-item"><input type="checkbox" class="sim3d-prep-chk"> Kotak P3K pribadi &amp; kantong sampah</label>
+          </div>
+
+          <div class="sim3d-panel-box">
+            <h3>2. Alur Tahap 3D Menuju Puncak</h3>
+            <p style="margin:0; font-size:12.5px; color:#4b6155;">
+              Klik tahap di bawah untuk memindahkan pendaki 3D langsung ke segmen tersebut:
+            </p>
+            <div class="sim3d-pos-list" id="sim3dPosButtons">
+              <button type="button" class="sim3d-pos-btn active" data-wp="0"><span>1. Papan Selamat Datang Mutis</span><small>1.800 mdpl</small></button>
+              <button type="button" class="sim3d-pos-btn" data-wp="1"><span>2. Jalan ke Mutis</span><small>1.850 mdpl</small></button>
+              <button type="button" class="sim3d-pos-btn" data-wp="2"><span>3. Hutan Bonsai</span><small>1.980 mdpl</small></button>
+              <button type="button" class="sim3d-pos-btn" data-wp="3"><span>4. Hutan Menuju Padang Mutis</span><small>2.070 mdpl</small></button>
+              <button type="button" class="sim3d-pos-btn" data-wp="4"><span>5. Padang Mutis</span><small>2.160 mdpl</small></button>
+              <button type="button" class="sim3d-pos-btn" data-wp="5"><span>6. Hutan Menuju Puncak Gunung Mutis</span><small>2.310 mdpl</small></button>
+              <button type="button" class="sim3d-pos-btn" data-wp="6"><span>7. Puncak Gunung Mutis</span><small>2.427 mdpl</small></button>
+            </div>
+            <div class="gmaps-actions">
+              <a class="gmaps-btn" href="https://www.google.com/maps/search/?api=1&query=Sabana+Gunung+Mutis+Fatumnasi" target="_blank" rel="noopener noreferrer">
+                <span>🗺</span>
+                <span>Lihat Alur Kawasan di Google Maps</span>
+                <span>↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="sim3d-panel-box">
+            <h3>3. Persiapan &amp; Koridor Evakuasi Darurat</h3>
+            <p style="margin:0; font-size:12.5px; color:#4b6155;">
+              Kesiapan evakuasi: <strong id="evacPrepText">1 / 4 item (25%)</strong>
+            </p>
+            <div class="sim3d-prep-meter">
+              <div class="sim3d-prep-fill evac" id="evacPrepBar" style="width:25%;"></div>
+            </div>
+            <label class="check-item"><input type="checkbox" class="sim3d-evac-chk" checked> Peluit darurat &amp; senter/headlamp menyala</label>
+            <label class="check-item"><input type="checkbox" class="sim3d-evac-chk"> Selimut darurat (emergency blanket) &amp; jas hujan</label>
+            <label class="check-item"><input type="checkbox" class="sim3d-evac-chk"> Obat P3K, perban &amp; air minum cadangan</label>
+            <label class="check-item"><input type="checkbox" class="sim3d-evac-chk"> Kontak pemandu/pos &amp; kesepakatan tidak memotong jalur</label>
+
+            <div class="sim3d-evac-log" id="sim3dEvacLog">
+              <strong>Status Jalur: Aman Terkendali</strong>
+              Tekan tombol merah <em>"Simulasi Evakuasi Darurat"</em> pada layar 3D untuk mensimulasikan kondisi kabut tebal/hipotermia dan melihat jalur evakuasi menyala menuju titik aman terdekat.
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <script>
+        (function () {
+          const container = document.getElementById("mutis3dCanvasWrap");
+          if (!container || typeof THREE === "undefined") return;
+
+          let sim3dInitialized = false;
+          let scene, camera, renderer, hikerGroup, leftLeg, rightLeg, leftArm, rightArm;
+          let trailCurve, evacLineMesh, beaconGroup;
+          let arrowMarkers = [];
+          let isWalking = true;
+          let isEvacMode = false;
+          let cameraMode = "orbit";
+          let progress = 0.0;
+          let animClock = 0;
+
+          let camAzimuth = 0.65;
+          let camPolar = 0.92;
+          let camDistance = 24;
+          let isDragging = false;
+          let prevMouse = { x: 0, y: 0 };
+
+          const waypointsInfo = [
+            {
+              t: 0.0,
+              elev: "1.800 mdpl",
+              jarak: "0,0 / 7,2 km",
+              suhu: "16°C (Gerbang Masuk)",
+              judul: "1. Papan Selamat Datang Kawasan Mutis (1.800 mdpl)",
+              desc: "Gerbang masuk dengan papan selamat datang kawasan Mutis. Pendaki mulai melangkah mengikuti anak panah 3D menuju jalan ke Mutis."
+            },
+            {
+              t: 0.16,
+              elev: "1.850 mdpl",
+              jarak: "1,1 / 7,2 km",
+              suhu: "15°C (Jalur Akses)",
+              judul: "2. Jalan ke Mutis (1.850 mdpl)",
+              desc: "Jalur akses menanjak perlahan melintasi tepian vegetasi menuju kawasan hutan bonsai."
+            },
+            {
+              t: 0.34,
+              elev: "1.980 mdpl",
+              jarak: "2,4 / 7,2 km",
+              suhu: "13°C (Hutan Bonsai)",
+              judul: "3. Hutan Bonsai (1.980 mdpl)",
+              desc: "Tegakan pohon ampupu berbatang melengkung alami dan berlumut khas dataran tinggi Mutis."
+            },
+            {
+              t: 0.50,
+              elev: "2.070 mdpl",
+              jarak: "3,6 / 7,2 km",
+              suhu: "12°C (Hutan Transisi)",
+              judul: "4. Hutan Menuju Padang Mutis (2.070 mdpl)",
+              desc: "Jalur hutan berkanopi pepohonan yang menghubungkan zona hutan bonsai menuju padang terbuka Mutis."
+            },
+            {
+              t: 0.68,
+              elev: "2.160 mdpl",
+              jarak: "4,9 / 7,2 km",
+              suhu: "11°C (Sabana Terbuka)",
+              judul: "5. Padang Mutis (2.160 mdpl)",
+              desc: "Hamparan padang sabana luas dan perbukitan sejuk di kawasan Mutis sebelum kembali memasuki hutan atas."
+            },
+            {
+              t: 0.85,
+              elev: "2.310 mdpl",
+              jarak: "6,1 / 7,2 km",
+              suhu: "9°C (Hutan Puncak)",
+              judul: "6. Hutan Menuju Puncak Gunung Mutis (2.310 mdpl)",
+              desc: "Jalur hutan berlumut dan berkabut yang menanjak menuju puncak. Jaga ritme langkah dan kehangatan tubuh."
+            },
+            {
+              t: 1.0,
+              elev: "2.427 mdpl",
+              jarak: "7,2 / 7,2 km",
+              suhu: "8°C (Puncak Mutis)",
+              judul: "7. Puncak Gunung Mutis (2.427 mdpl)",
+              desc: "Titik akhir pendakian di puncak Gunung Mutis (Nuaf Nefomasi), atap dataran tinggi Pulau Timor bagian Indonesia."
+            }
+          ];
+
+          function hitungTinggiMedan(x, z) {
+            const dx = x - 10;
+            const dz = z + 12;
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            const peak = 11.5 * Math.exp(-(dist * dist) / 480);
+            const ridge = Math.sin(x * 0.18) * Math.cos(z * 0.18) * 0.65;
+            return Math.max(0, peak + ridge);
+          }
+
+          function buatAnakPanah3D(warnaHex = 0xfbbf24) {
+            const arrow = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({
+              color: warnaHex,
+              emissive: warnaHex,
+              emissiveIntensity: 0.35,
+              roughness: 0.35
+            });
+
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.78, 8), mat);
+            shaft.rotation.x = Math.PI / 2;
+            shaft.position.z = -0.15;
+            arrow.add(shaft);
+
+            const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.48, 10), mat);
+            head.rotation.x = Math.PI / 2;
+            head.position.z = 0.36;
+            arrow.add(head);
+
+            return arrow;
+          }
+
+          function buatPapanSelamatDatang3D(posisi, arahLihat) {
+            const gateGroup = new THREE.Group();
+            const postMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.85 });
+            const boardMat = new THREE.MeshStandardMaterial({ color: 0x153626, roughness: 0.6 });
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.5 });
+
+            const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.2, 8), postMat);
+            leftPost.position.set(-1.15, 1.1, 0);
+            gateGroup.add(leftPost);
+
+            const rightPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.2, 8), postMat);
+            rightPost.position.set(1.15, 1.1, 0);
+            gateGroup.add(rightPost);
+
+            const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.68, 0.14), boardMat);
+            signBoard.position.set(0, 1.85, 0);
+            gateGroup.add(signBoard);
+
+            const accentBar = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.08, 0.16), trimMat);
+            accentBar.position.set(0, 2.22, 0);
+            gateGroup.add(accentBar);
+
+            gateGroup.position.copy(posisi);
+            if (arahLihat) {
+              gateGroup.lookAt(arahLihat.x, posisi.y, arahLihat.z);
+            }
+            return gateGroup;
+          }
+
+          function buildScene3D() {
+            if (sim3dInitialized) {
+              if (renderer && camera && container.clientWidth && container.clientHeight) {
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+              }
+              return;
+            }
+
+            const w = container.clientWidth || 720;
+            const h = container.clientHeight || 520;
+            if (w <= 0 || h <= 0) return;
+
+            sim3dInitialized = true;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x9bc7e8);
+            scene.fog = new THREE.FogExp2(0xbfd9ea, 0.014);
+
+            camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 200);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(w, h);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            container.appendChild(renderer.domElement);
+
+            const hemiLight = new THREE.HemisphereLight(0xeef8ff, 0x2d5236, 0.9);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff5e0, 1.1);
+            dirLight.position.set(22, 34, 18);
+            scene.add(dirLight);
+
+            const geo = new THREE.PlaneGeometry(76, 76, 84, 84);
+            geo.rotateX(-Math.PI / 2);
+            const posAttr = geo.attributes.position;
+            const colors = [];
+
+            for (let i = 0; i < posAttr.count; i++) {
+              const vx = posAttr.getX(i);
+              const vz = posAttr.getZ(i);
+              const vy = hitungTinggiMedan(vx, vz);
+              posAttr.setY(i, vy);
+
+              const c = new THREE.Color();
+              if (vy < 2.5) c.setHex(0x6c9a4e);
+              else if (vy < 6.5) c.setHex(0x3b6e3c);
+              else c.setHex(0x234a2e);
+              colors.push(c.r, c.g, c.b);
+            }
+            geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+            geo.computeVertexNormals();
+
+            const terrain = new THREE.Mesh(
+              geo,
+              new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.05 })
+            );
+            scene.add(terrain);
+
+            const rawPts = [
+              new THREE.Vector3(-16, 0, 16),
+              new THREE.Vector3(-11, 0, 11),
+              new THREE.Vector3(-5, 0, 6),
+              new THREE.Vector3(0, 0, 1),
+              new THREE.Vector3(4, 0, -4),
+              new THREE.Vector3(7, 0, -8),
+              new THREE.Vector3(10, 0, -12)
+            ].map((p) => {
+              p.y = hitungTinggiMedan(p.x, p.z) + 0.14;
+              return p;
+            });
+
+            trailCurve = new THREE.CatmullRomCurve3(rawPts);
+
+            const trailMesh = new THREE.Mesh(
+              new THREE.TubeGeometry(trailCurve, 90, 0.24, 8, false),
+              new THREE.MeshStandardMaterial({ color: 0xc2a878, roughness: 1 })
+            );
+            scene.add(trailMesh);
+
+            const startPt = trailCurve.getPointAt(0);
+            const nextStartPt = trailCurve.getPointAt(0.05);
+            const welcomeGate = buatPapanSelamatDatang3D(startPt, nextStartPt);
+            scene.add(welcomeGate);
+
+            arrowMarkers = [];
+            const arrowSteps = [0.07, 0.18, 0.30, 0.42, 0.54, 0.66, 0.78, 0.90];
+            arrowSteps.forEach((tVal) => {
+              const pNow = trailCurve.getPointAt(tVal);
+              const pAhead = trailCurve.getPointAt(Math.min(1, tVal + 0.03));
+              const arr = buatAnakPanah3D(0xfbbf24);
+              arr.position.set(pNow.x, pNow.y + 0.6, pNow.z);
+              arr.lookAt(pAhead.x, pAhead.y + 0.6, pAhead.z);
+              arr.userData.baseY = pNow.y + 0.6;
+              arr.userData.tPos = tVal;
+              scene.add(arr);
+              arrowMarkers.push(arr);
+            });
+
+            evacLineMesh = new THREE.Mesh(
+              new THREE.TubeGeometry(trailCurve, 90, 0.34, 8, false),
+              new THREE.MeshBasicMaterial({ color: 0xff2e2e, transparent: true, opacity: 0.0 })
+            );
+            evacLineMesh.position.y = 0.08;
+            scene.add(evacLineMesh);
+
+            function buatPohonAmpupu(x, z, skala = 1) {
+              const y = hitungTinggiMedan(x, z);
+              const tree = new THREE.Group();
+              const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14 * skala, 0.26 * skala, 1.8 * skala, 7),
+                new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.9 })
+              );
+              trunk.position.y = 0.9 * skala;
+              trunk.rotation.z = (Math.random() - 0.5) * 0.35;
+              tree.add(trunk);
+
+              const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a5c34, roughness: 0.85 });
+              const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.1 * skala, 1), leafMat);
+              crown1.position.set(0, 2.0 * skala, 0);
+              crown1.scale.set(1.3, 0.75, 1.2);
+              tree.add(crown1);
+
+              tree.position.set(x, y, z);
+              scene.add(tree);
+            }
+
+            const posisiPohon = [
+              [-9, 13, 0.9], [-13, 8, 1.1], [-3, 9, 1.2], [-7, 3, 1.3],
+              [2, 4, 1.15], [-2, -2, 1.35], [6, -1, 1.25], [2, -7, 1.1],
+              [11, -6, 1.2], [6, -13, 1.05], [14, -10, 1.1], [12, -15, 0.95]
+            ];
+            posisiPohon.forEach(([px, pz, sk]) => buatPohonAmpupu(px, pz, sk));
+
+            const peakPos = trailCurve.getPoint(1);
+            const tugu = new THREE.Mesh(
+              new THREE.BoxGeometry(0.85, 1.5, 0.85),
+              new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.7 })
+            );
+            tugu.position.set(peakPos.x + 0.8, peakPos.y + 0.65, peakPos.z - 0.6);
+            scene.add(tugu);
+
+            beaconGroup = new THREE.Group();
+            [0.0, 0.34].forEach((tPos) => {
+              const pt = trailCurve.getPoint(tPos);
+              const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.65, 1.05, 24),
+                new THREE.MeshBasicMaterial({
+                  color: 0x22c55e,
+                  side: THREE.DoubleSide,
+                  transparent: true,
+                  opacity: 0.85
+                })
+              );
+              ring.rotation.x = -Math.PI / 2;
+              ring.position.set(pt.x, pt.y + 0.12, pt.z);
+              beaconGroup.add(ring);
+            });
+            beaconGroup.visible = false;
+            scene.add(beaconGroup);
+
+            hikerGroup = new THREE.Group();
+            const torso = new THREE.Mesh(
+              new THREE.BoxGeometry(0.46, 0.62, 0.28),
+              new THREE.MeshStandardMaterial({ color: 0xea580c })
+            );
+            torso.position.y = 0.86;
+            hikerGroup.add(torso);
+
+            const backpack = new THREE.Mesh(
+              new THREE.BoxGeometry(0.38, 0.52, 0.24),
+              new THREE.MeshStandardMaterial({ color: 0x153626 })
+            );
+            backpack.position.set(0, 0.9, -0.22);
+            hikerGroup.add(backpack);
+
+            const head = new THREE.Mesh(
+              new THREE.SphereGeometry(0.19, 14, 14),
+              new THREE.MeshStandardMaterial({ color: 0xf1c27d })
+            );
+            head.position.y = 1.36;
+            hikerGroup.add(head);
+
+            const limbMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+            const armMat = new THREE.MeshStandardMaterial({ color: 0xc2410c });
+
+            leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.54, 0.18), limbMat);
+            leftLeg.position.set(-0.12, 0.28, 0);
+            hikerGroup.add(leftLeg);
+
+            rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.54, 0.18), limbMat);
+            rightLeg.position.set(0.12, 0.28, 0);
+            hikerGroup.add(rightLeg);
+
+            leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.44, 0.14), armMat);
+            leftArm.position.set(-0.31, 0.88, 0);
+            hikerGroup.add(leftArm);
+
+            rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.44, 0.14), armMat);
+            rightArm.position.set(0.31, 0.88, 0);
+            hikerGroup.add(rightArm);
+
+            scene.add(hikerGroup);
+
+            container.addEventListener("pointerdown", (e) => {
+              isDragging = true;
+              prevMouse = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener("pointerup", () => {
+              isDragging = false;
+            });
+
+            container.addEventListener("pointermove", (e) => {
+              if (!isDragging) return;
+              const dx = e.clientX - prevMouse.x;
+              const dy = e.clientY - prevMouse.y;
+              prevMouse = { x: e.clientX, y: e.clientY };
+              camAzimuth -= dx * 0.008;
+              camPolar = Math.max(0.35, Math.min(1.38, camPolar - dy * 0.006));
+            });
+
+            container.addEventListener(
+              "wheel",
+              (e) => {
+                e.preventDefault();
+                camDistance = Math.max(8, Math.min(42, camDistance + e.deltaY * 0.015));
+              },
+              { passive: false }
+            );
+
+            window.addEventListener("resize", () => {
+              if (!renderer || !camera || !container.clientWidth) return;
+              const nw = container.clientWidth;
+              const nh = container.clientHeight || 520;
+              camera.aspect = nw / nh;
+              camera.updateProjectionMatrix();
+              renderer.setSize(nw, nh);
+            });
+
+            updateHikerAndHud();
+            animateLoop();
+          }
+
+          function updateHikerAndHud() {
+            if (!trailCurve || !hikerGroup) return;
+
+            const clampedT = Math.max(0, Math.min(1, progress));
+            const pos = trailCurve.getPointAt(clampedT);
+            const lookT = isEvacMode ? Math.max(0, clampedT - 0.03) : Math.min(1, clampedT + 0.03);
+            const targetPos = trailCurve.getPointAt(lookT);
+
+            hikerGroup.position.copy(pos);
+            if (pos.distanceTo(targetPos) > 0.001) {
+              hikerGroup.lookAt(targetPos.x, pos.y, targetPos.z);
+            }
+
+            const elevNow = Math.round(1800 + clampedT * (2427 - 1800));
+            const jarakNow = (clampedT * 7.2).toFixed(1).replace(".", ",");
+            const suhuNow = Math.round(16 - clampedT * 8);
+
+            const hudElev = document.getElementById("hudElevasi");
+            const hudJarak = document.getElementById("hudJarak");
+            const hudSuhu = document.getElementById("hudSuhu");
+            const hudMode = document.getElementById("hudModeStatus");
+            const hudBox = document.getElementById("hudNarasiBox");
+            const hudTitle = document.getElementById("hudTitikJudul");
+            const hudDesc = document.getElementById("hudTitikDesc");
+
+            if (hudElev) hudElev.textContent = `⛰ Elevasi: ${elevNow.toLocaleString("id-ID")} mdpl`;
+            if (hudJarak) hudJarak.textContent = `📏 Jarak: ${jarakNow} / 7,2 km`;
+
+            let nearest = waypointsInfo[0];
+            let minDiff = 999;
+            waypointsInfo.forEach((wp, idx) => {
+              const d = Math.abs(wp.t - clampedT);
+              if (d < minDiff) {
+                minDiff = d;
+                nearest = wp;
+              }
+              const btn = document.querySelector(`.sim3d-pos-btn[data-wp="${idx}"]`);
+              if (btn) btn.classList.toggle("active", d < 0.09);
+            });
+
+            if (isEvacMode) {
+              if (hudSuhu) hudSuhu.textContent = `🌫 Suhu: ${suhuNow - 3}°C (Kabut Tebal!)`;
+              if (hudMode) {
+                hudMode.textContent = "🚨 MODE: EVAKUASI DARURAT AKTIF";
+                hudMode.classList.add("evac-active");
+              }
+              if (hudBox) hudBox.classList.add("evac-mode");
+              if (hudTitle) {
+                hudTitle.textContent =
+                  clampedT <= 0.02
+                    ? "✅ Tiba di Titik Aman Evakuasi — Gerbang Mutis (1.800 mdpl)"
+                    : "🚨 Evakuasi Berlangsung: Ikuti Koridor Merah Menuju Pos Aman Terdekat!";
+              }
+              if (hudDesc) {
+                hudDesc.textContent =
+                  clampedT <= 0.02
+                    ? "Pendaki telah berhasil dievakuasi ke titik awal dengan aman. Lakukan penghangatan tubuh, cek P3K, dan lapor petugas."
+                    : "Kabut tebal & penurunan suhu terdeteksi! Jangan keluar dari garis koridor jalur. Pendaki bergerak turun menuju titik aman terdekat.";
+              }
+            } else {
+              if (hudSuhu) hudSuhu.textContent = `🌡 Suhu: ${suhuNow}°C (${clampedT > 0.6 ? "Berkabut" : "Cerah"})`;
+              if (hudMode) {
+                hudMode.textContent = isWalking ? "MODE: ANIMASI JALAN AKTIF" : "MODE: JEDA PENDAKIAN";
+                hudMode.classList.remove("evac-active");
+              }
+              if (hudBox) hudBox.classList.remove("evac-mode");
+              if (hudTitle) hudTitle.textContent = nearest.judul;
+              if (hudDesc) hudDesc.textContent = nearest.desc;
+            }
+          }
+
+          function animateLoop() {
+            requestAnimationFrame(animateLoop);
+            if (!renderer || !scene || !camera) return;
+
+            animClock += 0.045;
+
+            arrowMarkers.forEach((arr, idx) => {
+              const pulse = (animClock * 0.08 + idx * 0.125) % 1;
+              arr.position.y = arr.userData.baseY + Math.sin(animClock * 2.6 + idx * 0.8) * 0.16;
+              const s = 0.92 + Math.sin(animClock * 3 + idx) * 0.12 + pulse * 0.05;
+              arr.scale.set(s, s, s);
+            });
+
+            if (isWalking) {
+              if (isEvacMode) {
+                progress = Math.max(0, progress - 0.0022);
+                if (progress <= 0) {
+                  isWalking = false;
+                  const btnWalk = document.getElementById("btn3dWalkToggle");
+                  if (btnWalk) btnWalk.textContent = "▶ Mulai Jalan Mendaki";
+                }
+              } else {
+                progress = Math.min(1, progress + 0.0018);
+                if (progress >= 1) {
+                  isWalking = false;
+                  const btnWalk = document.getElementById("btn3dWalkToggle");
+                  if (btnWalk) btnWalk.textContent = "↺ Ulang dari Puncak";
+                }
+              }
+
+              const swing = Math.sin(animClock * 3.4);
+              if (leftLeg && rightLeg) {
+                leftLeg.rotation.x = swing * 0.52;
+                rightLeg.rotation.x = -swing * 0.52;
+              }
+              if (leftArm && rightArm) {
+                leftArm.rotation.x = -swing * 0.36;
+                rightArm.rotation.x = swing * 0.36;
+              }
+              if (hikerGroup) {
+                hikerGroup.position.y += Math.abs(Math.cos(animClock * 3.4)) * 0.06;
+              }
+              updateHikerAndHud();
+            } else {
+              if (leftLeg && rightLeg) {
+                leftLeg.rotation.x = 0;
+                rightLeg.rotation.x = 0;
+              }
+              if (leftArm && rightArm) {
+                leftArm.rotation.x = 0;
+                rightArm.rotation.x = 0;
+              }
+            }
+
+            if (evacLineMesh) {
+              evacLineMesh.material.opacity = isEvacMode
+                ? 0.55 + 0.35 * Math.sin(animClock * 2.5)
+                : 0.0;
+            }
+            if (scene.fog) {
+              const targetFog = isEvacMode ? 0.036 : 0.013 + progress * 0.008;
+              scene.fog.density += (targetFog - scene.fog.density) * 0.05;
+            }
+
+            if (hikerGroup && trailCurve) {
+              const hPos = hikerGroup.position;
+              if (cameraMode === "pov") {
+                hikerGroup.visible = false;
+                const aheadT = isEvacMode ? Math.max(0, progress - 0.05) : Math.min(1, progress + 0.05);
+                const aheadPt = trailCurve.getPointAt(aheadT);
+                camera.position.set(hPos.x, hPos.y + 1.45, hPos.z);
+                camera.lookAt(aheadPt.x, aheadPt.y + 1.25, aheadPt.z);
+              } else {
+                hikerGroup.visible = true;
+                const cx = hPos.x + camDistance * Math.sin(camPolar) * Math.sin(camAzimuth);
+                const cy = hPos.y + camDistance * Math.cos(camPolar) + 2.5;
+                const cz = hPos.z + camDistance * Math.sin(camPolar) * Math.cos(camAzimuth);
+                camera.position.set(cx, cy, cz);
+                camera.lookAt(hPos.x, hPos.y + 1.2, hPos.z);
+              }
+            }
+
+            renderer.render(scene, camera);
+          }
+
+          const btnWalk = document.getElementById("btn3dWalkToggle");
+          const btnStep = document.getElementById("btn3dStepNext");
+          const btnReset = document.getElementById("btn3dReset");
+          const btnOrbit = document.getElementById("btnCamOrbit");
+          const btnPov = document.getElementById("btnCamPov");
+          const btnEvac = document.getElementById("btnSimEvakuasi");
+          const evacLogEl = document.getElementById("sim3dEvacLog");
+
+          if (btnWalk) {
+            btnWalk.addEventListener("click", () => {
+              if (progress >= 1 && !isEvacMode) progress = 0;
+              isWalking = !isWalking;
+              btnWalk.textContent = isWalking ? "⏸ Jeda Perjalanan" : "▶ Lanjut Jalan Mendaki";
+              updateHikerAndHud();
+            });
+          }
+
+          if (btnStep) {
+            btnStep.addEventListener("click", () => {
+              isEvacMode = false;
+              if (beaconGroup) beaconGroup.visible = false;
+              const nextWp = waypointsInfo.find((w) => w.t > progress + 0.02) || waypointsInfo[0];
+              progress = nextWp.t;
+              isWalking = true;
+              if (btnWalk) btnWalk.textContent = "⏸ Jeda Perjalanan";
+              updateHikerAndHud();
+            });
+          }
+
+          if (btnReset) {
+            btnReset.addEventListener("click", () => {
+              isEvacMode = false;
+              progress = 0;
+              isWalking = true;
+              if (beaconGroup) beaconGroup.visible = false;
+              if (btnWalk) btnWalk.textContent = "⏸ Jeda Perjalanan";
+              if (btnEvac) btnEvac.textContent = "🚨 Simulasi Evakuasi Darurat";
+              if (evacLogEl) {
+                evacLogEl.innerHTML =
+                  '<strong>Status Jalur: Aman Terkendali</strong>Simulasi dikembalikan ke titik awal Papan Selamat Datang Mutis dan berjalan kembali.';
+              }
+              updateHikerAndHud();
+            });
+          }
+
+          if (btnOrbit && btnPov) {
+            btnOrbit.addEventListener("click", () => {
+              cameraMode = "orbit";
+              btnOrbit.classList.add("active-cam");
+              btnPov.classList.remove("active-cam");
+            });
+            btnPov.addEventListener("click", () => {
+              cameraMode = "pov";
+              btnPov.classList.add("active-cam");
+              btnOrbit.classList.remove("active-cam");
+            });
+          }
+
+          if (btnEvac) {
+            btnEvac.addEventListener("click", () => {
+              isEvacMode = !isEvacMode;
+              const evacChecked = Array.from(document.querySelectorAll(".sim3d-evac-chk")).filter((c) => c.checked).length;
+
+              if (isEvacMode) {
+                if (progress < 0.25) progress = 0.68;
+                isWalking = true;
+                if (beaconGroup) beaconGroup.visible = true;
+                btnEvac.textContent = "✓ Hentikan Simulasi Evakuasi";
+                if (btnWalk) btnWalk.textContent = "⏸ Jeda Evakuasi";
+                if (evacLogEl) {
+                  evacLogEl.innerHTML = `
+                    <strong>🚨 PROTOKOL EVAKUASI AKTIF (${evacChecked}/4 perlengkapan evakuasi siap):</strong>
+                    1. Hentikan perjalanan &amp; amankan suhu tubuh (jaket/thermal blanket).<br>
+                    2. Ikuti koridor jalur 3D merah menyala (jangan keluar jalur).<br>
+                    3. Menuju titik aman Hutan Bonsai / Gerbang Mutis (1.800 mdpl).
+                  `;
+                }
+              } else {
+                isWalking = true;
+                if (beaconGroup) beaconGroup.visible = false;
+                btnEvac.textContent = "🚨 Simulasi Evakuasi Darurat";
+                if (btnWalk) btnWalk.textContent = "⏸ Jeda Perjalanan";
+                if (evacLogEl) {
+                  evacLogEl.innerHTML =
+                    '<strong>Status Jalur: Aman Terkendali</strong>Mode evakuasi selesai. Pendakian kembali berjalan normal.';
+                }
+              }
+              updateHikerAndHud();
+            });
+          }
+
+          document.querySelectorAll(".sim3d-pos-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = parseInt(btn.getAttribute("data-wp"), 10);
+              if (waypointsInfo[idx]) {
+                progress = waypointsInfo[idx].t;
+                isWalking = true;
+                if (btnWalk) btnWalk.textContent = "⏸ Jeda Perjalanan";
+                updateHikerAndHud();
+              }
+            });
+          });
+
+          const prepChecks = document.querySelectorAll(".sim3d-prep-chk");
+          const prepText = document.getElementById("prepScoreText");
+          const prepBar = document.getElementById("prepScoreBar");
+
+          function updatePrepScore() {
+            const total = prepChecks.length || 1;
+            const checked = Array.from(prepChecks).filter((c) => c.checked).length;
+            const pct = Math.round((checked / total) * 100);
+            if (prepText) prepText.textContent = `${checked} / ${total} item (${pct}%)`;
+            if (prepBar) prepBar.style.width = `${pct}%`;
+          }
+          prepChecks.forEach((chk) => chk.addEventListener("change", updatePrepScore));
+          updatePrepScore();
+
+          const evacChecks = document.querySelectorAll(".sim3d-evac-chk");
+          const evacText = document.getElementById("evacPrepText");
+          const evacBar = document.getElementById("evacPrepBar");
+
+          function updateEvacPrepScore() {
+            const total = evacChecks.length || 1;
+            const checked = Array.from(evacChecks).filter((c) => c.checked).length;
+            const pct = Math.round((checked / total) * 100);
+            if (evacText) evacText.textContent = `${checked} / ${total} item (${pct}%)`;
+            if (evacBar) evacBar.style.width = `${pct}%`;
+          }
+          evacChecks.forEach((chk) => chk.addEventListener("change", updateEvacPrepScore));
+          updateEvacPrepScore();
+
+          function jalankanSaatAktif() {
+            if (pageEl && pageEl.classList.contains("active")) {
+              isWalking = true;
+              if (btnWalk) btnWalk.textContent = "⏸ Jeda Perjalanan";
+              buildScene3D();
+              if (renderer && renderer.domElement) {
+                const w = container.clientWidth || 720;
+                const h = container.clientHeight || 520;
+                renderer.setSize(w, h);
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+              }
+              updateHikerAndHud();
+            }
+          }
+
+          const pageEl = document.getElementById("page-simulasi-3d");
+          if (pageEl) {
+            const observer = new MutationObserver(() => {
+              setTimeout(jalankanSaatAktif, 50);
+            });
+            observer.observe(pageEl, { attributes: true, attributeFilter: ["class"] });
+            setTimeout(jalankanSaatAktif, 100);
+          }
+        })();
+      </script>
+    </section>
+
+    <!-- ==========================================
+         12. HALAMAN ASISTEN DIGITAL
+    =========================================== -->
+    <section class="page" id="page-asisten">
+      <div class="page-intro">
+        <span class="eyebrow">BANTUAN INFORMASI</span>
+        <h2>Asisten Digital</h2>
+        <p>
+          Masukkan pertanyaan atau pilih topik cepat untuk mendapatkan
+          panduan seputar jalur pendakian, elevasi, adat, dan persiapan ke Gunung Mutis.
+        </p>
+      </div>
+
+      <div class="assistant-card">
+        <div class="assistant-head">
+          <div class="assistant-avatar">✧</div>
+          <div>
+            <strong>Asisten Mutis Explore</strong>
+            <small>Asisten informasi · Mode edukasi</small>
+          </div>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+          <div class="chat-bubble bot">
+            Halo! Saya Asisten Mutis Explore. Saya siap membantu memberikan
+            informasi seputar jalur pendakian, ketinggian puncak (2.427 mdpl),
+            aturan adat &amp; konservasi, perlengkapan, dan keselamatan di Gunung Mutis.
+            Silakan pilih topik atau ketik pertanyaanmu!
+          </div>
+        </div>
+
+        <div class="quick-prompts">
+          <button type="button" data-prompt="Apa saja perlengkapan pendakian?">Perlengkapan</button>
+          <button type="button" data-prompt="Bagaimana aturan adat dan etika di Gunung Mutis?">Adat &amp; Etika</button>
+          <button type="button" data-prompt="Apa catatan keselamatan pendakian?">Keselamatan</button>
+        </div>
+
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" type="text" placeholder="Tulis pertanyaan di sini..." autocomplete="off">
+          <button class="btn btn-primary" type="submit">Kirim</button>
+        </form>
+      </div>
+
+      <p class="small-muted">
+        Fitur ini menggunakan basis pengetahuan lokal pada proyek Mutis Explore.
+        Untuk kondisi cuaca, aturan adat, dan status jalur terkini, konfirmasi kepada pengelola resmi.
+      </p>
+    </section>
+
+    <!-- ==========================================
+         HALAMAN TENTANG KELOMPOK
+    =========================================== -->
+    <section class="page" id="page-tentang-kelompok">
+      <style>
+        .kelompok-page-card {
+          background: #ffffff;
+          border: 1px solid #dbe7e0;
+          border-radius: 16px;
+          padding: 20px 22px;
+          box-shadow: 0 6px 18px rgba(21, 54, 38, 0.05);
+        }
+
+        .kelompok-upload-box {
+          padding: 14px 16px;
+          border-radius: 12px;
+          border: 1px dashed #9ec2ad;
+          background: #f5faf7;
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        }
+
+        .kelompok-upload-box p {
+          margin: 2px 0 0;
+          font-size: 12.5px;
+          color: #4b6155;
+        }
+
+        .kelompok-file-label {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: #153626;
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 700;
+          padding: 9px 14px;
+          border-radius: 10px;
+          cursor: pointer;
+          transition: background 0.15s ease;
+        }
+
+        .kelompok-file-label:hover {
+          background: #1e5631;
+        }
+
+        .kelompok-info-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 12px;
+          margin: 18px 0 16px;
+        }
+
+        .kelompok-info-box {
+          background: #f5f9f6;
+          border: 1px solid #dce9e1;
+          border-radius: 12px;
+          padding: 12px 14px;
+        }
+
+        .kelompok-info-box small {
+          display: block;
+          font-size: 11px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          color: #4f695b;
+          margin-bottom: 4px;
+        }
+
+        .kelompok-info-box strong {
+          font-size: 14px;
+          color: #153626;
+        }
+
+        .kelompok-laporan-card {
+          cursor: pointer;
+          transition: all 0.18s ease;
+          position: relative;
+        }
+
+        .kelompok-laporan-card:hover {
+          border-color: #153626;
+          background: #ebf5ef;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(21, 54, 38, 0.08);
+        }
+
+        .laporan-card-hint {
+          display: inline-block;
+          margin-top: 6px;
+          font-size: 11.5px;
+          font-weight: 600;
+          color: #1e6b3b;
+        }
+
+        .laporan-card-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 10px;
+        }
+
+        .laporan-mini-btn {
+          border: 1px solid #bfd7c9;
+          background: #ffffff;
+          color: #153626;
+          font-size: 11.5px;
+          font-weight: 700;
+          padding: 5px 10px;
+          border-radius: 8px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          transition: all 0.15s ease;
+        }
+
+        .laporan-mini-btn:hover {
+          background: #153626;
+          color: #ffffff;
+          border-color: #153626;
+        }
+
+        .laporan-preview-box {
+          margin-top: 18px;
+          background: #fafdfb;
+          border: 1px solid #cde0d5;
+          border-radius: 14px;
+          padding: 16px 18px;
+          box-shadow: 0 6px 18px rgba(21, 54, 38, 0.05);
+        }
+
+        .laporan-viewer-toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding-bottom: 12px;
+          margin-bottom: 12px;
+          border-bottom: 1px solid #dce9e1;
+        }
+
+        .laporan-viewer-btns {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+
+        .laporan-action-btn {
+          border: 1px solid #153626;
+          background: #153626;
+          color: #ffffff;
+          font-size: 12.5px;
+          font-weight: 700;
+          padding: 7px 13px;
+          border-radius: 9px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          transition: all 0.15s ease;
+        }
+
+        .laporan-action-btn:hover {
+          background: #1f543a;
+        }
+
+        .laporan-action-btn.secondary {
+          background: #ffffff;
+          color: #153626;
+        }
+
+        .laporan-action-btn.secondary:hover {
+          background: #e7f0eb;
+        }
+
+        .laporan-action-btn.close-viewer {
+          background: #991b1b;
+          border-color: #991b1b;
+        }
+
+        .laporan-action-btn.close-viewer:hover {
+          background: #b91c1c;
+        }
+
+        .laporan-doc-stage {
+          max-height: 520px;
+          overflow-y: auto;
+          background: #ffffff;
+          border: 1px solid #dce9e1;
+          border-radius: 10px;
+          padding: 20px 24px;
+          font-size: 13.5px;
+          line-height: 1.65;
+          color: #1c2e24;
+        }
+
+        .laporan-doc-stage table {
+          border-collapse: collapse;
+          width: 100%;
+          margin: 12px 0;
+        }
+
+        .laporan-doc-stage th,
+        .laporan-doc-stage td {
+          border: 1px solid #cbd5e1;
+          padding: 7px 10px;
+          text-align: left;
+        }
+
+        .laporan-doc-stage iframe {
+          width: 100%;
+          height: 480px;
+          border: none;
+          border-radius: 8px;
+        }
+      </style>
+
+      <div class="kelompok-upload-box">
+  <div>
+    <strong style="color:#153626; font-size:14px;">
+      Unggah File Laporan Kelompok 8
+    </strong>
+    <p id="statusFileLaporan">
+      Pilih file laporan. File akan disimpan otomatis.
+    </p>
+  </div>
+
+  <div>
+    <label for="inputFileLaporanKelompok"
+           class="kelompok-file-label">
+      📄 Upload File Laporan
+    </label>
+
+    <input
+      type="file"
+      id="inputFileLaporanKelompok"
+      accept=".pdf,.docx,.doc,.txt,.html,.png,.jpg,.jpeg"
+      style="display:none;"
+    >
+  </div>
+</div>
+
+<div class="kelompok-info-grid">
+
+  <div class="kelompok-info-box">
+    <small>Nama Proyek</small>
+    <strong>
+      PRA PRODUKSI DAN NAVIGASI PADA MATA KULIAH SEMESTER 7
+      CONTOHNYA PADA PENDAKIAN GUNUNG MUTIS
+    </strong>
+  </div>
+
+  <div class="kelompok-info-box">
+    <small>Fokus Kawasan</small>
+    <strong>Gunung Mutis · NTT</strong>
+  </div>
+
+  <div class="kelompok-info-box kelompok-laporan-card"
+       id="kartuFileLaporan">
+
+    <small>File Laporan</small>
+
+    <strong id="infoSumberLaporan">
+      Belum ada laporan
+    </strong>
+
+    <div class="laporan-card-actions">
+      <button type="button" class="laporan-mini-btn"
+              id="btnCardBuka">👁 Buka</button>
+
+      <button type="button" class="laporan-mini-btn"
+              id="btnCardCetak">🖨 Cetak</button>
+
+      <button type="button" class="laporan-mini-btn"
+              id="btnCardDownload">⬇ Download</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="laporan-preview-box"
+     id="kotakCuplikanLaporan"
+     style="display:none;">
+
+  <div class="laporan-viewer-toolbar">
+
+    <strong id="judulViewerLaporan">
+      Pratinjau Laporan
+    </strong>
+
+    <div class="laporan-viewer-btns">
+
+      <button type="button" class="laporan-action-btn secondary"
+              id="btnBukaTabBaru">
+        ↗ Buka File
+      </button>
+
+      <button type="button" class="laporan-action-btn"
+              id="btnCetakLaporan">
+        🖨 Cetak
+      </button>
+
+      <button type="button" class="laporan-action-btn secondary"
+              id="btnDownloadLaporan">
+        ⬇ Download
+      </button>
+
+      <button type="button"
+              class="laporan-action-btn close-viewer"
+              id="btnTutupViewerLaporan">
+        ✕ Tutup
+      </button>
+
+    </div>
+  </div>
+
+  <div class="laporan-doc-stage"
+       id="isiCuplikanLaporan">
+  </div>
+
+</div>
+        <strong style="display:block; font-size:14.5px; color:#153626; margin:18px 0 16px;">
+          Identitas Kelompok: Kelompok 8
+        </strong>
+        <div class="kelompok-members-grid" id="daftarAnggotaKelompok" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:18px; margin-bottom:14px;">
+          <div style="background:#f5f9f6; border:1px solid #dce9e1; border-radius:14px; padding:16px 14px; text-align:center;">
+            <img src="KET.jpeg" alt="Anggreini Naitboho" style="width:100%; height:260px; object-fit:cover; object-position:center 18%; border-radius:12px; border:2px solid #153626; margin-bottom:12px; display:block;">
+            <div style="font-size:12px; font-weight:700; color:#4f695b; text-transform:uppercase;">KETUA</div>
+            <div style="font-size:15px; font-weight:700; color:#153626; margin:4px 0;">ANGGREINI NAITBOHO</div>
+            <div style="font-size:13px; color:#273b31; font-weight:600;">NIM: 241555005</div>
+          </div>
+
+          <div style="background:#f5f9f6; border:1px solid #dce9e1; border-radius:14px; padding:16px 14px; text-align:center;">
+            <img src="ANCE.jpg" alt="Ance Oriana Taopan" style="width:100%; height:260px; object-fit:cover; object-position:center 45%; border-radius:12px; border:2px solid #153626; margin-bottom:12px; display:block;">
+            <div style="font-size:12px; font-weight:700; color:#4f695b; text-transform:uppercase;">Anggota 1</div>
+            <div style="font-size:15px; font-weight:700; color:#153626; margin:4px 0;">ANCE ORIANA TAOPAN</div>
+            <div style="font-size:13px; color:#273b31; font-weight:600;">NIM: 241555039</div>
+          </div>
+
+          <div style="background:#f5f9f6; border:1px solid #dce9e1; border-radius:14px; padding:16px 14px; text-align:center;">
+            <img src="WIN.jpeg" alt="Rewildo Solle" style="width:100%; height:260px; object-fit:cover; object-position:center 38%; border-radius:12px; border:2px solid #153626; margin-bottom:12px; display:block;">
+            <div style="font-size:12px; font-weight:700; color:#4f695b; text-transform:uppercase;">Anggota 2</div>
+            <div style="font-size:15px; font-weight:700; color:#153626; margin:4px 0;">REWILDO SOLLE</div>
+            <div style="font-size:13px; color:#273b31; font-weight:600;">NIM: 241555032</div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+/* ===================================
+   SISTEM UPLOAD LAPORAN KELOMPOK 8
+   PENYIMPANAN OTOMATIS INDEXEDDB
+=================================== */
+
+const DB_NAME = "MutisExploreDB";
+const STORE_NAME = "laporan";
+
+let db;
+let fileLaporan = null;
+let urlLaporan = null;
+
+// Membuka database
+function bukaDatabase() {
+  return new Promise((resolve, reject) => {
+
+    const request = indexedDB.open(DB_NAME, 1);
+
+    request.onupgradeneeded = function(e) {
+      const database = e.target.result;
+
+      if (!database.objectStoreNames.contains(STORE_NAME)) {
+        database.createObjectStore(STORE_NAME, {
+          keyPath: "id"
+        });
+      }
+    };
+
+    request.onsuccess = function(e) {
+      db = e.target.result;
+      resolve(db);
+    };
+
+    request.onerror = function() {
+      reject(request.error);
+    };
+
+  });
+}
+
+// Menyimpan laporan
+function simpanLaporan(file) {
+  return new Promise((resolve, reject) => {
+
+    const transaksi = db.transaction(
+      STORE_NAME, "readwrite"
+    );
+
+    const store = transaksi.objectStore(STORE_NAME);
+
+    store.put({
+      id: "laporan-kelompok-8",
+      nama: file.name,
+      tipe: file.type,
+      ukuran: file.size,
+      file: file,
+      tanggal: new Date().toISOString()
+    });
+
+    transaksi.oncomplete = () => resolve(true);
+    transaksi.onerror = () => reject(transaksi.error);
+
+  });
+}
+
+// Mengambil laporan yang tersimpan
+function ambilLaporan() {
+  return new Promise((resolve, reject) => {
+
+    const transaksi = db.transaction(
+      STORE_NAME, "readonly"
+    );
+
+    const store = transaksi.objectStore(STORE_NAME);
+
+    const request = store.get("laporan-kelompok-8");
+
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+
+  });
+}
+
+// Memperbarui nama laporan
+function tampilkanNamaLaporan(nama) {
+  document.getElementById("infoSumberLaporan").textContent = nama;
+
+  document.getElementById("statusFileLaporan").textContent =
+    "Laporan berhasil disimpan otomatis: " + nama;
+}
+
+// Membuat URL file
+function buatURL() {
+  if (!fileLaporan) return null;
+
+  if (urlLaporan) {
+    URL.revokeObjectURL(urlLaporan);
+  }
+
+  urlLaporan = URL.createObjectURL(fileLaporan);
+
+  return urlLaporan;
+}
+
+// Upload laporan
+document.getElementById("inputFileLaporanKelompok")
+.addEventListener("change", async function() {
+
+  const file = this.files[0];
+
+  if (!file) return;
+
+  const status = document.getElementById("statusFileLaporan");
+
+  status.textContent = "Sedang menyimpan laporan...";
+
+  try {
+
+    await simpanLaporan(file);
+
+    fileLaporan = file;
+
+    tampilkanNamaLaporan(file.name);
+
+    alert("Laporan berhasil disimpan otomatis!");
+
+  } catch (error) {
+
+    console.error(error);
+
+    status.textContent = "Gagal menyimpan laporan.";
+
+    alert("Gagal menyimpan laporan. Coba lagi.");
+
+  }
+
+});
+
+// Membuka dan menampilkan laporan
+async function bukaLaporan() {
+
+  if (!fileLaporan) {
+    alert("Belum ada laporan yang di-upload!");
+    return;
+  }
+
+  const area = document.getElementById("isiCuplikanLaporan");
+  const kotak = document.getElementById("kotakCuplikanLaporan");
+
+  const url = buatURL();
+
+  area.innerHTML = "";
+
+  const nama = fileLaporan.name.toLowerCase();
+
+  if (nama.endsWith(".pdf")) {
+
+    const iframe = document.createElement("iframe");
+    iframe.src = url;
+    area.appendChild(iframe);
+
+  } else if (
+    nama.endsWith(".jpg") ||
+    nama.endsWith(".jpeg") ||
+    nama.endsWith(".png")
+  ) {
+
+    const img = document.createElement("img");
+    img.src = url;
+    img.style.maxWidth = "100%";
+    area.appendChild(img);
+
+  } else if (
+    nama.endsWith(".txt") ||
+    nama.endsWith(".html")
+  ) {
+
+    const teks = await fileLaporan.text();
+
+    const pre = document.createElement("pre");
+    pre.textContent = teks;
+
+    area.appendChild(pre);
+
+  } else if (nama.endsWith(".docx")) {
+
+    if (!window.mammoth) {
+      alert("Pembaca DOCX belum tersedia. Periksa koneksi internet.");
+      return;
+    }
+
+    const buffer = await fileLaporan.arrayBuffer();
+
+    const hasil = await mammoth.convertToHtml({
+      arrayBuffer: buffer
+    });
+
+    area.innerHTML = hasil.value;
+
+  } else {
+
+    alert("Format file ini belum mendukung pratinjau. Silakan download.");
+    return;
+
+  }
+
+  document.getElementById("judulViewerLaporan").textContent =
+    fileLaporan.name;
+
+  kotak.style.display = "block";
+
+  kotak.scrollIntoView({
+    behavior: "smooth"
+  });
+
+}
+
+// Download laporan
+function downloadLaporan() {
+
+  if (!fileLaporan) {
+    alert("Belum ada laporan!");
+    return;
+  }
+
+  const url = buatURL();
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileLaporan.name;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+}
+
+// Membuka file di tab baru
+function bukaTabBaru() {
+
+  if (!fileLaporan) {
+    alert("Belum ada laporan!");
+    return;
+  }
+
+  const url = buatURL();
+
+  window.open(url, "_blank");
+
+}
+
+// Mencetak laporan
+function cetakLaporan() {
+
+  if (!fileLaporan) {
+    alert("Belum ada laporan!");
+    return;
+  }
+
+  const nama = fileLaporan.name.toLowerCase();
+
+  if (
+    nama.endsWith(".pdf") ||
+    nama.endsWith(".jpg") ||
+    nama.endsWith(".jpeg") ||
+    nama.endsWith(".png")
+  ) {
+
+    const url = buatURL();
+    const jendela = window.open(url, "_blank");
+
+    if (!jendela) {
+      alert("Izinkan pop-up untuk mencetak laporan.");
+      return;
+    }
+
+    jendela.onload = function() {
+      jendela.print();
+    };
+
+  } else if (nama.endsWith(".docx")) {
+
+    bukaLaporan().then(() => {
+      const isi = document.getElementById("isiCuplikanLaporan").innerHTML;
+
+      const jendela = window.open("", "_blank");
+
+      if (!jendela) {
+        alert("Izinkan pop-up untuk mencetak laporan.");
+        return;
+      }
+
+      jendela.document.write(`
+        <html>
+        <head>
+          <title>Cetak Laporan</title>
+          <style>
+            body {
+              font-family: "Times New Roman", serif;
+              padding: 30px;
+              line-height: 1.5;
+            }
+          </style>
+        </head>
+        <body>${isi}</body>
+        </html>
+      `);
+
+      jendela.document.close();
+      jendela.onload = () => jendela.print();
+    });
+
+  } else {
+
+    bukaLaporan().then(() => window.print());
+
+  }
+
+}
+
+// Tombol pada kartu
+document.getElementById("btnCardBuka")
+.onclick = bukaLaporan;
+
+document.getElementById("btnCardCetak")
+.onclick = cetakLaporan;
+
+document.getElementById("btnCardDownload")
+.onclick = downloadLaporan;
+
+// Tombol pada viewer
+document.getElementById("btnBukaTabBaru")
+.onclick = bukaTabBaru;
+
+document.getElementById("btnCetakLaporan")
+.onclick = cetakLaporan;
+
+document.getElementById("btnDownloadLaporan")
+.onclick = downloadLaporan;
+
+document.getElementById("btnTutupViewerLaporan")
+.onclick = function() {
+  document.getElementById("kotakCuplikanLaporan").style.display = "none";
+};
+
+// Klik kartu untuk membuka laporan
+document.getElementById("kartuFileLaporan")
+.addEventListener("click", function(e) {
+
+  if (e.target.closest("button")) return;
+
+  bukaLaporan();
+
+});
+
+// Mengaktifkan database dan memulihkan laporan
+(async function() {
+
+  try {
+
+    await bukaDatabase();
+
+    const data = await ambilLaporan();
+
+    if (data && data.file) {
+
+      fileLaporan = data.file;
+
+      tampilkanNamaLaporan(data.nama);
+
+      console.log("Laporan berhasil dipulihkan.");
+
+    }
+
+  } catch (error) {
+
+    console.error("Database gagal dibuka:", error);
+
+    document.getElementById("statusFileLaporan").textContent =
+      "Penyimpanan tidak dapat dibuka. Jalankan website melalui HTTPS atau localhost.";
+
+  }
+
+})();
+
+</script>
+    <!-- ==========================================
+         13. FOOTER WEBSITE
+    =========================================== -->
+    <footer class="main-footer">
+      © 2026 Mutis Explore · Proyek Pembelajaran Informatika
+    </footer>
+
+  </main>
+</div>
+
+<!-- ==========================================
+     14. PEMANGGILAN JAVASCRIPT
+=========================================== -->
+<!-- Di bagian bawah sebelum </body>: HAPUS <script src="style.css"></script> -->
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="style.css"></script>
+
+
+<!-- VIDEO INTERAKTIF LOKAL (vidio_pesona.mp4) TIAP 1 MENIT DI BERANDA -->
+<script>
+  (function () {
+    const pertanyaanVideoPesona = {
+      1: {
+        topik: "Menit ke-1 (01:00) • Status Taman Nasional & 5 Poin Bahasan",
+        pertanyaan: "Kapan kawasan Mutis Timau resmi ditetapkan sebagai Taman Nasional ke-56 di Indonesia, dan mencakup wilayah kabupaten mana saja?",
+        pilihan: [
+          "8 September 2024 di wilayah Kabupaten Timor Tengah Selatan dan Timor Tengah Utara, NTT",
+          "17 Agustus 2020 di wilayah Kabupaten Kupang dan Belu, NTT",
+          "5 Juni 2025 di wilayah Kabupaten Manggarai Barat dan Ende, NTT"
+        ],
+        jawabanBenar: 0,
+        penjelasan: "Kawasan Mutis Timau resmi ditetapkan sebagai Taman Nasional ke-56 pada 8 September 2024 di Kabupaten Timor Tengah Selatan dan Timor Tengah Utara, NTT."
+      },
+      2: {
+        topik: "Menit ke-2 (02:00) • Topografi, Ketinggian & Kabut Pegunungan",
+        pertanyaan: "Berapakah ketinggian Gunung Mutis yang dibahas pada bagian pesona alam, dan apa fungsi kabut pegunungan di sana?",
+        pilihan: [
+          "1.450 mdpl; kabut hanya berfungsi sebagai hiasan foto",
+          "2.427 mdpl; kabut alami bertugas melindungi tanah dan menjaga siklus air wilayah tersebut",
+          "3.015 mdpl; kabut menyebabkan seluruh sabana mengering sepanjang tahun"
+        ],
+        jawabanBenar: 1,
+        penjelasan: "Gunung Mutis menjulang hingga 2.427 mdpl, dan kabut pegunungannya secara alami melindungi tanah serta menjaga siklus air."
+      },
+      3: {
+        topik: "Menit ke-3 (03:00) • Ekosistem Hutan Ampupu",
+        pertanyaan: "Pohon khas apa yang menjadi identitas ekologis di ekosistem hutan Mutis dan menopang kehidupan berbagai satwa seperti rusa Timor?",
+        pilihan: [
+          "Pohon Ampupu (Eucalyptus urophylla)",
+          "Pohon Kelapa Sawit",
+          "Pohon Mangrove"
+        ],
+        jawabanBenar: 0,
+        penjelasan: "Pohon Ampupu (Eucalyptus urophylla) bersama cemara gunung, lumut, dan paku-pakuan membentuk habitat penting bagi rusa Timor, burung hutan, reptil, dan serangga."
+      },
+      4: {
+        topik: "Menit ke-4 (04:00) • Kearifan Lokal Masyarakat Dawan",
+        pertanyaan: "Bagaimana masyarakat adat Dawan memandang alam serta menjaga kelestarian kawasan Mutis melalui kearifan lokalnya?",
+        pilihan: [
+          "Menganggap alam sebagai sumber daya yang boleh dieksploitasi kapan saja tanpa batas",
+          "Menghidupi harmoni dengan alam melalui bahasa Uab Meto, melindungi mata air, dan menghormati zona hutan yang disakralkan",
+          "Menghapus seluruh aturan adat sejak adanya konservasi modern"
+        ],
+        jawabanBenar: 1,
+        penjelasan: "Masyarakat Dawan memandang alam dengan nilai spiritual, sosial, dan budaya melalui bahasa Uab Meto, aturan pelindung mata air, serta penghormatan terhadap zona sakral."
+      },
+      5: {
+        topik: "Menit ke-5 (05:00) • Ancaman terhadap Kelestarian Lingkungan",
+        pertanyaan: "Ancaman apa saja yang disebutkan pada video sebagai faktor yang merusak keseimbangan ekosistem Mutis?",
+        pilihan: [
+          "Penebangan liar, penggembalaan ternak tak terkendali, kebakaran hutan, sampah wisata, dan perburuan liar",
+          "Terlalu banyak hujan salju dan pembekuan danau kawah",
+          "Penanaman pohon ampupu secara berlebihan oleh warga"
+        ],
+        jawabanBenar: 0,
+        penjelasan: "Penebangan liar, penggembalaan ternak tak terkendali, kebakaran hutan, sampah pariwisata, dan perburuan liar dapat merusak habitat serta rantai makanan."
+      },
+      6: {
+        topik: "Menit ke-6 (06:00) • Luas Kawasan & Etika Pengunjung",
+        pertanyaan: "Berapa luas lahan yang dilindungi di bawah Taman Nasional Mutis Timau, dan apa kewajiban pengunjung saat datang ke sana?",
+        pilihan: [
+          "78.789 hektare; wajib mengurus izin resmi/lapor petugas, cek cuaca, tetap di jalur resmi, dan bawa turun semua sampah",
+          "10.500 hektare; bebas membuka jalur baru dan meninggalkan sampah organik maupun plastik",
+          "150.000 hektare; tidak perlu melapor atau mengikuti jalur resmi"
+        ],
+        jawabanBenar: 0,
+        penjelasan: "Sebanyak 78.789 hektare dilindungi di bawah Taman Nasional Mutis Timau, dan pengunjung wajib mengurus izin/lapor, cek cuaca, tetap di jalur resmi, serta membawa turun seluruh sampah."
+      }
+    };
+
+    function formatWaktu(detik) {
+      const total = Math.max(0, Math.floor(detik || 0));
+      const m = String(Math.floor(total / 60)).padStart(2, "0");
+      const s = String(total % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function setupInteractiveVideoPlayer(config) {
+      const videoEl = document.getElementById(config.videoId);
+      const timeEl = document.getElementById(config.timeId);
+      const pillsEl = document.getElementById(config.pillsId);
+      const badgeEl = document.getElementById(config.badgeId);
+      const questionEl = document.getElementById(config.questionId);
+      const optionsEl = document.getElementById(config.optionsId);
+      const feedbackEl = document.getElementById(config.feedbackId);
+      const continueBtn = document.getElementById(config.continueBtnId);
+      const nextQuizBtn = document.getElementById(config.nextQuizBtnId);
+
+      if (!videoEl) return;
+
+      const totalMenitKuis = config.totalMenit || 6;
+      const bankSoal = config.bankSoal;
+      const menitTerjawab = new Set();
+      let menitAktifSedangDijawab = null;
+
+      function buatPertanyaanFallback(menitKe) {
+        return {
+          topik: `Menit ke-${menitKe} (${String(menitKe).padStart(2, "0")}:00) • Evaluasi Pemahaman Video`,
+          pertanyaan: `Berdasarkan pembahasan pada menit ke-${menitKe} di ${config.fileName}, prinsip apa yang paling tepat diterapkan di kawasan Gunung Mutis?`,
+          pilihan: [
+            "Mematuhi perizinan resmi, menghormati aturan adat lokal, menjaga keselamatan jalur, dan menerapkan prinsip zero waste",
+            "Mengabaikan peringatan cuaca serta keluar dari jalur pendakian resmi",
+            "Meninggalkan sampah logistik di sekitar pos peristirahatan"
+          ],
+          jawabanBenar: 0,
+          penjelasan: "Kepatuhan pada izin, adat setempat, keselamatan jalur, dan prinsip zero waste menjaga kelestarian Gunung Mutis."
+        };
+      }
+
+      function renderPills(menitSaatIni = 0) {
+        if (!pillsEl) return;
+        const durasi = Number.isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : totalMenitKuis * 60;
+        const totalMenitDariDurasi = Math.floor(durasi / 60);
+        const maxMenit = Math.max(totalMenitKuis, totalMenitDariDurasi, menitSaatIni);
+
+        pillsEl.innerHTML = "";
+        for (let m = 1; m <= maxMenit; m++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          let cls = "iv-pill";
+          if (menitTerjawab.has(m)) cls += " done";
+          else if (menitAktifSedangDijawab === m) cls += " active";
+          btn.className = cls;
+          btn.textContent = `Menit ${m}`;
+          btn.title = `Lompat dan buka pertanyaan Menit ke-${m}`;
+          btn.addEventListener("click", () => {
+            videoEl.pause();
+            if (!Number.isFinite(videoEl.duration) || m * 60 <= videoEl.duration) {
+              videoEl.currentTime = m * 60;
+            }
+            tampilkanPertanyaan(m);
+          });
+          pillsEl.appendChild(btn);
+        }
+      }
+
+      function tampilkanPertanyaan(menitKe) {
+        if (!questionEl || !optionsEl || !continueBtn) return;
+
+        if (!videoEl.paused) {
+          videoEl.pause();
+        }
+
+        menitAktifSedangDijawab = menitKe;
+        renderPills(menitKe);
+
+        const data = bankSoal[menitKe] || buatPertanyaanFallback(menitKe);
+        if (badgeEl) badgeEl.textContent = data.topik;
+        questionEl.textContent = data.pertanyaan;
+        if (feedbackEl) {
+          feedbackEl.className = "iv-feedback";
+          feedbackEl.textContent = "";
+        }
+        continueBtn.disabled = true;
+
+        optionsEl.innerHTML = "";
+        data.pilihan.forEach((teksOpsi, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "iv-option-btn";
+          btn.textContent = `${String.fromCharCode(65 + idx)}. ${teksOpsi}`;
+
+          btn.addEventListener("click", () => {
+            const semuaBtn = optionsEl.querySelectorAll(".iv-option-btn");
+            semuaBtn.forEach((b) => {
+              b.disabled = true;
+              b.classList.remove("correct", "wrong");
+            });
+
+            if (idx === data.jawabanBenar) {
+              btn.classList.add("correct");
+              if (feedbackEl) {
+                feedbackEl.textContent = `Benar! ${data.penjelasan}`;
+                feedbackEl.className = "iv-feedback show ok";
+              }
+            } else {
+              btn.classList.add("wrong");
+              semuaBtn[data.jawabanBenar].classList.add("correct");
+              if (feedbackEl) {
+                feedbackEl.textContent = `Kurang tepat. ${data.penjelasan}`;
+                feedbackEl.className = "iv-feedback show err";
+              }
+            }
+
+            menitTerjawab.add(menitKe);
+            continueBtn.disabled = false;
+            renderPills(menitKe);
+          });
+
+          optionsEl.appendChild(btn);
+        });
+      }
+
+      videoEl.addEventListener("loadedmetadata", () => {
+        renderPills();
+      });
+
+      videoEl.addEventListener("timeupdate", () => {
+        const currentSec = videoEl.currentTime || 0;
+        if (timeEl) timeEl.textContent = formatWaktu(currentSec);
+
+        if (menitAktifSedangDijawab !== null) {
+          if (!videoEl.paused) {
+            videoEl.pause();
+          }
+          return;
+        }
+
+        if (!videoEl.paused) {
+          const menitLengkap = Math.floor(currentSec / 60);
+          if (menitLengkap >= 1 && !menitTerjawab.has(menitLengkap)) {
+            videoEl.currentTime = menitLengkap * 60;
+            videoEl.pause();
+            tampilkanPertanyaan(menitLengkap);
+          }
+        }
+      });
+
+      videoEl.addEventListener("play", () => {
+        if (menitAktifSedangDijawab !== null) {
+          videoEl.pause();
+        }
+      });
+
+      if (continueBtn) {
+        continueBtn.addEventListener("click", () => {
+          if (continueBtn.disabled) return;
+          const menitBaruSelesai = menitAktifSedangDijawab;
+          menitAktifSedangDijawab = null;
+          continueBtn.disabled = true;
+
+          if (menitBaruSelesai) {
+            const nextPos = menitBaruSelesai * 60 + 1;
+            if (!Number.isFinite(videoEl.duration) || nextPos < videoEl.duration) {
+              videoEl.currentTime = nextPos;
+            }
+          }
+
+          const targetMenitBerikutnya = (menitBaruSelesai || menitTerjawab.size) + 1;
+          if (badgeEl) badgeEl.textContent = `MENUNGGU MENIT KE-${targetMenitBerikutnya}`;
+          if (questionEl) {
+            questionEl.textContent = `Video dilanjutkan menuju menit ke-${targetMenitBerikutnya}. Pertanyaan otomatis muncul setiap melewati 1 menit.`;
+          }
+          if (optionsEl) optionsEl.innerHTML = "";
+          if (feedbackEl) {
+            feedbackEl.className = "iv-feedback";
+            feedbackEl.textContent = "";
+          }
+
+          renderPills();
+          if (!Number.isFinite(videoEl.duration) || videoEl.currentTime < videoEl.duration) {
+            videoEl.play().catch(() => {});
+          }
+        });
+      }
+
+      if (nextQuizBtn) {
+        nextQuizBtn.addEventListener("click", () => {
+          let target = (menitAktifSedangDijawab || 0) + 1;
+          while (menitTerjawab.has(target) && target <= totalMenitKuis) {
+            target += 1;
+          }
+          videoEl.pause();
+          if (!Number.isFinite(videoEl.duration) || target * 60 <= videoEl.duration) {
+            videoEl.currentTime = target * 60;
+          }
+          tampilkanPertanyaan(target);
+        });
+      }
+
+      renderPills();
+    }
+
+    function initSemuaVideoBeranda() {
+      setupInteractiveVideoPlayer({
+        fileName: "vidio_pesona.mp4",
+        videoId: "mutisLocalVideo",
+        timeId: "ivCurrentTime",
+        pillsId: "ivCheckpointPills",
+        badgeId: "ivBadge",
+        questionId: "ivQuestionText",
+        optionsId: "ivOptionsBox",
+        feedbackId: "ivFeedbackBox",
+        continueBtnId: "ivContinueBtn",
+        nextQuizBtnId: "ivNextQuizBtn",
+        totalMenit: 6,
+        bankSoal: pertanyaanVideoPesona
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initSemuaVideoBeranda);
+    } else {
+      initSemuaVideoBeranda();
+    }
+  })();
+</script>
+
+<!-- ENHANCEMENT INTERAKTIF: NAVIGASI, PROFIL, JALUR, PETA GPS (6 TITIK) + MAPS, ELEVASI -->
+<script>
+  (function () {
+    const pageTitlesMap = {
+      beranda: "Jelajahi Keindahan Gunung Mutis",
+      profil: "Profil Gunung Mutis",
+      jalur: "Jalur Pendakian",
+      peta: "Peta Navigasi GPS",
+      elevasi: "Profil Elevasi",
+      persiapan: "Persiapan Pendakian",
+      galeri: "Galeri Gunung Mutis",
+      "virtual-lab": "Virtual Lab Multimedia",
+      "simulasi-3d": "Simulasi 3D: Jalur, Persiapan & Evakuasi",
+      asisten: "Asisten Digital",
+      "tentang-kelompok": "Tentang Kelompok"
+    };
+
+    let onPetaGpsOpenCallback = null;
+
+    function aktifkanHalaman(pageId) {
+      if (!pageId) return;
+      const targetPage = document.getElementById("page-" + pageId);
+      if (!targetPage) return;
+
+      document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+      targetPage.classList.add("active");
+
+      document.querySelectorAll(".nav-link").forEach((nav) => {
+        nav.classList.toggle("active", nav.getAttribute("data-page") === pageId);
+      });
+
+      const titleEl = document.getElementById("pageTitle");
+      if (titleEl && pageTitlesMap[pageId]) {
+        titleEl.textContent = pageTitlesMap[pageId];
+      }
+
+      const sidebar = document.getElementById("sidebar");
+      if (sidebar) sidebar.classList.remove("open");
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      if (pageId === "peta" && typeof onPetaGpsOpenCallback === "function") {
+        setTimeout(onPetaGpsOpenCallback, 80);
+      }
+    }
+
+    document.addEventListener(
+      "click",
+      function (e) {
+        const trigger = e.target.closest("[data-page], [data-go]");
+        if (!trigger) return;
+        const pageId = trigger.getAttribute("data-page") || trigger.getAttribute("data-go");
+        if (!pageId) return;
+        if (trigger.tagName === "A" && trigger.getAttribute("href") === "#") {
+          e.preventDefault();
+        }
+        aktifkanHalaman(pageId);
+      },
+      true
+    );
+
+    const mobileMenuBtn = document.getElementById("mobileMenu");
+    if (mobileMenuBtn) {
+      mobileMenuBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const sidebar = document.getElementById("sidebar");
+        if (sidebar) sidebar.classList.toggle("open");
+      });
+    }
+
+    const jalurDetail = {
+      A: {
+        badge: "Tingkat: Moderat • Suhu 8°C–16°C",
+        name: "Jalur A — Fatumnasi ke Puncak Mutis (2.427 mdpl)",
+        description:
+          "Rute utama yang memadukan panorama padang sabana dataran tinggi, keunikan pohon ampupu berbatang melingkar (hutan bonsai alami), hingga jalur punggungan menuju tugu puncak tertinggi di Pulau Timor bagian Indonesia.",
+        stats: [
+          {
+            label: "JARAK TEMPUH",
+            tag: "Satu Arah",
+            value: "~7,2 km",
+            note: "Melintasi hamparan sabana terbuka, hutan bonsai purba, dan punggungan berhutan menuju puncak."
+          },
+          {
+            label: "ESTIMASI WAKTU",
+            tag: "Tempo Santai",
+            value: "3,5 – 4 Jam",
+            note: "Sekitar 6,5–7 jam pulang-pergi (PP). Disarankan mulai pukul 06.00 WITA agar terhindar kabut tebal."
+          },
+          {
+            label: "ELEVASI PUNCAK",
+            tag: "+627 m Gain",
+            value: "2.427 mdpl",
+            note: "Titik tertinggi di Timor Barat; kenaikan bertahap dari gerbang sabana di ketinggian ±1.800 mdpl."
+          }
+        ],
+        stops: [
+          {
+            title: "Titik Awal & Gerbang Sabana",
+            meta: "±1.800 mdpl • 0–45 menit",
+            detail: "Jalur awal relatif landai melintasi hamparan rumput sabana sejuk dengan pemandangan perbukitan terbuka."
+          },
+          {
+            title: "Pos 1 — Transisi Sabana Menanjak",
+            meta: "±1.900 mdpl • +30 menit",
+            detail: "Jalur menanjak perlahan melintasi padang rumput sabana terbuka dengan pemandangan bukit batu kapur/marmer."
+          },
+          {
+            title: "Pos 2 — Kawasan Hutan Bonsai Alam",
+            meta: "±2.020 mdpl • +45 menit",
+            detail: "Memasuki tegakan pohon ampupu tua yang berkelok alami diselimuti lumut; titik ideal untuk beristirahat."
+          },
+          {
+            title: "Pos 3 — Hutan Pegunungan Lembap",
+            meta: "±2.160 mdpl • +50 menit",
+            detail: "Vegetasi pegunungan lebih rapat dengan suhu lebih dingin; jaga ritme langkah dan tetap di jalur utama."
+          },
+          {
+            title: "Pos 4 — Punggungan Kabut",
+            meta: "±2.300 mdpl • +45 menit",
+            detail: "Jalur punggungan menjelang tanjakan puncak; kabut dapat turun sewaktu-waktu sehingga wajib menjaga kekompakan tim."
+          },
+          {
+            title: "Puncak Gunung Mutis (Nuaf Nefomasi)",
+            meta: "2.427 mdpl • +35 menit",
+            detail: "Tugu batu penanda puncak yang dikelilingi pepohonan tinggi dan kabut tipis khas dataran tinggi Timor."
+          }
+        ],
+        safety: [
+          "Wajib melapor, menghormati aturan adat setempat, dan mengurus perizinan resmi kepada pengelola kawasan sebelum mendaki.",
+          "Puncak Mutis berada di area hutan lebat dan berkabut; tetap ikuti jalur resmi atau didampingi pemandu lokal.",
+          "Siapkan jaket tahan angin/dingin karena suhu dataran tinggi Timor dapat turun drastis di bawah 10°C.",
+          "Bawa air minum minimal 1,5–2 liter per orang, logistik ringan, jas hujan, serta perlengkapan P3K dasar."
+        ]
+      },
+      B: {
+        badge: "Tingkat: Ringan • Suhu 12°C–18°C",
+        name: "Jalur B — Eksplorasi Sabana & Hutan Bonsai",
+        description:
+          "Pilihan rute trekking ringan untuk menikmati ekosistem khas kawasan Mutis secara santai—cocok untuk wisata edukasi, fotografi alam, dan pengamatan flora tanpa harus menempuh tanjakan terjal menuju puncak.",
+        stats: [
+          {
+            label: "JARAK TEMPUH",
+            tag: "Rute Jelajah",
+            value: "~3,4 km",
+            note: "Jalur melingkar pendek menyusuri padang sabana, area penggembalaan kuda warga, dan klaster bonsai."
+          },
+          {
+            label: "ESTIMASI WAKTU",
+            tag: "Pulang-Pergi",
+            value: "1,5 – 2 Jam",
+            note: "Ritme santai dengan banyak titik foto dan observasi tumbuhan endemik dataran tinggi."
+          },
+          {
+            label: "ELEVASI MAKSIMAL",
+            tag: "+180 m Gain",
+            value: "1.980 mdpl",
+            note: "Kontur perbukitan bergelombang yang ramah bagi pendaki pemula maupun kunjungan pembelajaran."
+          }
+        ],
+        stops: [
+          {
+            title: "Titik Awal Fatumnasi",
+            meta: "±1.800 mdpl • Mulai",
+            detail: "Pengecekan perlengkapan ringan, pengarahan aturan kawasan konservasi dan adat, serta pemanasan singkat."
+          },
+          {
+            title: "Pos 1 — Lembah Sabana Terbuka",
+            meta: "±1.840 mdpl • +20 menit",
+            detail: "Hamparan sabana luas dengan panorama perbukitan dan aktivitas penggembalaan tradisional."
+          },
+          {
+            title: "Pos 2 — Paduan Sabana & Semak",
+            meta: "±1.880 mdpl • +20 menit",
+            detail: "Area peralihan padang rumput ke vegetasi perdu dataran tinggi."
+          },
+          {
+            title: "Pos 3 — Gugusan Bukit Marmer",
+            meta: "±1.920 mdpl • +20 menit",
+            detail: "Sudut pandang menarik untuk fotografi lanskap alam dan mengamati variasi batuan."
+          },
+          {
+            title: "Pos 4 — Tepian Hutan Bonsai",
+            meta: "±1.950 mdpl • +20 menit",
+            detail: "Memasuki area tepi hutan dengan pohon ampupu rendah berlumut."
+          },
+          {
+            title: "Puncak / Titik Akhir Jelajah",
+            meta: "1.980 mdpl • +20 menit",
+            detail: "Titik pengamatan utama klaster pohon bonsai purba sebelum kembali ke titik awal."
+          }
+        ],
+        safety: [
+          "Tetap berjalan di jalur setapak agar tidak menginjak tumbuhan muda dan lumut alami di kawasan konservasi.",
+          "Gunakan alas kaki yang tidak licin karena embun pagi dan kabut membuat rumput serta akar pohon lembap.",
+          "Bawa kembali seluruh sampah logistik, jaga kesopanan adat, dan jaga ketenangan agar tidak mengganggu satwa liar."
+        ]
+      }
+    };
+
+    const petaElevasiData = {
+      A: {
+        title: "Profil Elevasi Jalur A — Fatumnasi ke Puncak Mutis",
+        subtitle: "Perubahan ketinggian bertahap dari Titik Awal hingga Puncak 2.427 mdpl",
+        points: [
+          {
+            lat: -9.560500,
+            lng: 124.227600,
+            label: "Titik Awal",
+            name: "Titik Awal — Gerbang Fatumnasi",
+            jarak: "0,0 km",
+            elevasi: "1.800 mdpl",
+            estimasi: "00:00 (Start)",
+            medan: "Sabana Sejuk",
+            mapsLabel: "Buka Titik Awal di Google Maps",
+            desc: "Titik awal pendakian di kawasan sabana dataran tinggi Fatumnasi. Lapor izin resmi dan patuhi aturan adat sebelum berangkat."
+          },
+          {
+            lat: -9.560580,
+            lng: 124.228020,
+            label: "Pos 1",
+            name: "Pos 1 — Transisi Sabana Menanjak",
+            jarak: "1,4 km",
+            elevasi: "1.900 mdpl",
+            estimasi: "+30 mnt",
+            medan: "Sabana Menanjak",
+            mapsLabel: "Buka Pos 1 di Google Maps",
+            desc: "Jalur menanjak perlahan melintasi padang rumput sabana terbuka dengan pemandangan bukit batu kapur/marmer."
+          },
+          {
+            lat: -9.560660,
+            lng: 124.228450,
+            label: "Pos 2",
+            name: "Pos 2 — Kawasan Hutan Bonsai Alam",
+            jarak: "2,9 km",
+            elevasi: "2.020 mdpl",
+            estimasi: "+45 mnt",
+            medan: "Hutan Bonsai",
+            mapsLabel: "Buka Pos 2 di Google Maps",
+            desc: "Tegakan pohon ampupu (Eucalyptus urophylla) berkelok alami berselimut lumut; titik istirahat dan hidrasi."
+          },
+          {
+            lat: -9.560740,
+            lng: 124.228880,
+            label: "Pos 3",
+            name: "Pos 3 — Hutan Pegunungan Lembap",
+            jarak: "4,4 km",
+            elevasi: "2.160 mdpl",
+            estimasi: "+50 mnt",
+            medan: "Hutan Lembap",
+            mapsLabel: "Buka Pos 3 di Google Maps",
+            desc: "Vegetasi pegunungan lebih rapat dengan suhu lebih dingin; jaga ritme langkah dan tetap di jalur utama."
+          },
+          {
+            lat: -9.560825,
+            lng: 124.229420,
+            label: "Pos 4",
+            name: "Pos 4 — Punggungan Kabut",
+            jarak: "5,8 km",
+            elevasi: "2.300 mdpl",
+            estimasi: "+45 mnt",
+            medan: "Punggungan Kabut",
+            mapsLabel: "Buka Pos 4 di Google Maps",
+            desc: "Jalur punggungan menjelang tanjakan puncak; kabut dapat turun sewaktu-waktu sehingga wajib menjaga kekompakan tim."
+          },
+          {
+            lat: -9.560911,
+            lng: 124.229985,
+            label: "Puncak",
+            name: "Puncak Gunung Mutis (Nuaf Nefomasi)",
+            jarak: "7,2 km",
+            elevasi: "2.427 mdpl",
+            estimasi: "+35 mnt",
+            medan: "Puncak Tertinggi",
+            mapsLabel: "Buka Puncak Gunung Mutis di Google Maps",
+            desc: "Tugu batu penanda puncak tertinggi di Pulau Timor bagian Indonesia (2.427 mdpl)."
+          }
+        ]
+      },
+      B: {
+        title: "Profil Elevasi Jalur B — Jelajah Sabana & Bonsai",
+        subtitle: "Kontur perbukitan ringan dari Titik Awal hingga Puncak Jelajah 1.980 mdpl",
+        points: [
+          {
+            lat: -9.560500,
+            lng: 124.227600,
+            label: "Titik Awal",
+            name: "Titik Awal — Pos Jelajah Fatumnasi",
+            jarak: "0,0 km",
+            elevasi: "1.800 mdpl",
+            estimasi: "00:00 (Start)",
+            medan: "Area Pengantar",
+            mapsLabel: "Buka Titik Awal di Google Maps",
+            desc: "Titik keberangkatan rute ringan dengan pengarahan etika konservasi dan adat serta pemanasan singkat."
+          },
+          {
+            lat: -9.560575,
+            lng: 124.227980,
+            label: "Pos 1",
+            name: "Pos 1 — Lembah Sabana Terbuka",
+            jarak: "0,7 km",
+            elevasi: "1.840 mdpl",
+            estimasi: "+20 mnt",
+            medan: "Sabana & Ternak",
+            mapsLabel: "Buka Pos 1 di Google Maps",
+            desc: "Hamparan sabana luas dengan panorama perbukitan dan aktivitas penggembalaan tradisional."
+          },
+          {
+            lat: -9.560650,
+            lng: 124.228360,
+            label: "Pos 2",
+            name: "Pos 2 — Paduan Sabana & Semak",
+            jarak: "1,4 km",
+            elevasi: "1.880 mdpl",
+            estimasi: "+20 mnt",
+            medan: "Sabana & Perdu",
+            mapsLabel: "Buka Pos 2 di Google Maps",
+            desc: "Area peralihan padang rumput ke vegetasi perdu dataran tinggi."
+          },
+          {
+            lat: -9.560725,
+            lng: 124.228760,
+            label: "Pos 3",
+            name: "Pos 3 — Gugusan Bukit Marmer",
+            jarak: "2,1 km",
+            elevasi: "1.920 mdpl",
+            estimasi: "+20 mnt",
+            medan: "Bukit Marmer",
+            mapsLabel: "Buka Pos 3 di Google Maps",
+            desc: "Sudut pandang menarik untuk fotografi lanskap alam dan variasi batuan."
+          },
+          {
+            lat: -9.560800,
+            lng: 124.229220,
+            label: "Pos 4",
+            name: "Pos 4 — Tepian Hutan Bonsai",
+            jarak: "2,8 km",
+            elevasi: "1.950 mdpl",
+            estimasi: "+20 mnt",
+            medan: "Tepi Hutan Bonsai",
+            mapsLabel: "Buka Pos 4 di Google Maps",
+            desc: "Memasuki area tepi hutan dengan pohon ampupu rendah berlumut."
+          },
+          {
+            lat: -9.560880,
+            lng: 124.229750,
+            label: "Puncak",
+            name: "Puncak / Titik Akhir Jelajah Bonsai",
+            jarak: "3,4 km",
+            elevasi: "1.980 mdpl",
+            estimasi: "+20 mnt",
+            medan: "Hutan Bonsai Purba",
+            mapsLabel: "Buka Puncak Jelajah di Google Maps",
+            desc: "Titik pengamatan utama klaster pohon bonsai purba sebelum kembali ke titik awal."
+          }
+        ]
+      }
+    };
+
+    function renderJalurMendalam(kode) {
+      const data = jalurDetail[kode] || jalurDetail.A;
+      const badgeEl = document.getElementById("routeBadge");
+      const statsEl = document.getElementById("routeStats");
+      const nameEl = document.getElementById("routeName");
+      const descEl = document.getElementById("routeDescription");
+      const stopsEl = document.getElementById("routeStops");
+      const safetyEl = document.getElementById("routeSafety");
+
+      if (badgeEl) badgeEl.textContent = data.badge;
+      if (nameEl) nameEl.textContent = data.name;
+      if (descEl) descEl.textContent = data.description;
+
+      if (statsEl) {
+        statsEl.innerHTML = data.stats
+          .map(
+            (s) => `
+            <article class="stat-card">
+              <div class="stat-card-top">
+                <span class="stat-card-label">${s.label}</span>
+                <span class="stat-card-tag">${s.tag}</span>
+              </div>
+              <strong class="stat-card-value">${s.value}</strong>
+              <p class="stat-card-note">${s.note}</p>
+            </article>
+          `
+          )
+          .join("");
+      }
+
+      if (stopsEl) {
+        stopsEl.innerHTML = data.stops
+          .map(
+            (st) => `
+            <li>
+              <div class="stop-header">
+                <strong>${st.title}</strong>
+                <span class="stop-meta">${st.meta}</span>
+              </div>
+              <p style="margin:0;">${st.detail}</p>
+            </li>
+          `
+          )
+          .join("");
+      }
+
+      if (safetyEl) {
+        safetyEl.innerHTML = data.safety.map((item) => `<li>${item}</li>`).join("");
+      }
+    }
+
+    let gpsMapInstance = null;
+    let gpsPolylineLayer = null;
+    let gpsMarkersLayer = null;
+    let gpsTileLayer = null;
+
+    const gpsTileUrls = {
+      topo: {
+        url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+        fallback: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        attr: "&copy; OpenTopoMap / Esri World Topo"
+      },
+      sat: {
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        fallback: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        attr: "&copy; Esri World Imagery"
+      },
+      street: {
+        url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        fallback: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+        attr: "&copy; Esri World Street Map"
+      }
+    };
+
+    function setGpsBaseLayer(layerKey) {
+      if (!gpsMapInstance || typeof L === "undefined") return;
+      const key = layerKey === "osm" ? "topo" : layerKey;
+      const cfg = gpsTileUrls[key] || gpsTileUrls.topo;
+      if (gpsTileLayer) {
+        gpsMapInstance.removeLayer(gpsTileLayer);
+      }
+      let switchedFallback = false;
+      gpsTileLayer = L.tileLayer(cfg.url, {
+        maxZoom: 17,
+        attribution: cfg.attr
+      });
+      gpsTileLayer.on("tileerror", function () {
+        if (!switchedFallback && cfg.fallback && gpsTileLayer) {
+          switchedFallback = true;
+          gpsTileLayer.setUrl(cfg.fallback);
+        }
+      });
+      gpsTileLayer.addTo(gpsMapInstance);
+    }
+
+    function renderPetaInteraktif(kode) {
+      const data = petaElevasiData[kode] || petaElevasiData.A;
+      const nameEl = document.getElementById("pointName");
+      const coordsEl = document.getElementById("pointCoords");
+      const descEl = document.getElementById("pointDescription");
+      const metaEl = document.getElementById("pointMeta");
+      const chipsEl = document.getElementById("gpsPosChips");
+      const mapsBtnEl = document.getElementById("btnOpenMapsPoint");
+      const dirBtnEl = document.getElementById("btnMapsDirections");
+      const mapContainer = document.getElementById("mutisGpsMap");
+
+      if (!mapContainer || typeof L === "undefined") return;
+
+      if (!gpsMapInstance) {
+        gpsMapInstance = L.map("mutisGpsMap", {
+          center: [-9.5607, 124.2288],
+          zoom: 16
+        });
+        const layerSel = document.getElementById("gpsLayerSelect");
+        setGpsBaseLayer(layerSel ? layerSel.value : "osm");
+        if (layerSel) {
+          layerSel.addEventListener("change", function () {
+            setGpsBaseLayer(this.value);
+          });
+        }
+        gpsPolylineLayer = L.polyline([], {
+          color: "#1e6b3b",
+          weight: 4,
+          dashArray: "8, 6"
+        }).addTo(gpsMapInstance);
+        gpsMarkersLayer = L.layerGroup().addTo(gpsMapInstance);
+      }
+
+      setTimeout(() => {
+        if (gpsMapInstance) gpsMapInstance.invalidateSize();
+      }, 80);
+
+      const markerRefs = [];
+      const latLngs = data.points.map((pt) => [pt.lat, pt.lng]);
+      gpsPolylineLayer.setLatLngs(latLngs);
+      gpsMarkersLayer.clearLayers();
+      if (chipsEl) chipsEl.innerHTML = "";
+
+      function pilihTitikGps(pt, idx) {
+        if (nameEl) nameEl.textContent = pt.name;
+        if (coordsEl) {
+          coordsEl.textContent = `Lat: ${pt.lat.toFixed(6)}, Lng: ${pt.lng.toFixed(6)}`;
+        }
+        if (descEl) descEl.textContent = pt.desc;
+        if (metaEl) {
+          metaEl.innerHTML = `
+            <div class="point-detail-grid">
+              <div class="point-detail-box"><strong>Jarak</strong><span>${pt.jarak}</span></div>
+              <div class="point-detail-box"><strong>Elevasi</strong><span>${pt.elevasi}</span></div>
+              <div class="point-detail-box"><strong>Estimasi</strong><span>${pt.estimasi}</span></div>
+              <div class="point-detail-box"><strong>Medan</strong><span>${pt.medan}</span></div>
+            </div>
+          `;
+        }
+
+        const queryCoord = `${pt.lat},${pt.lng}`;
+        if (mapsBtnEl) {
+          mapsBtnEl.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryCoord)}`;
+          const labelSpan = mapsBtnEl.querySelectorAll("span")[1];
+          if (labelSpan) labelSpan.textContent = pt.mapsLabel || `Buka ${pt.label} di Google Maps`;
+        }
+
+        if (dirBtnEl) {
+          const originPt = data.points[0];
+          dirBtnEl.href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
+            `${originPt.lat},${originPt.lng}`
+          )}&destination=${encodeURIComponent(queryCoord)}&travelmode=walking`;
+        }
+
+        if (chipsEl) {
+          chipsEl.querySelectorAll(".gps-pos-chip").forEach((ch, cIdx) => {
+            ch.classList.toggle("active", cIdx === idx);
+          });
+        }
+
+        markerRefs.forEach((mEl, mIdx) => {
+          if (mEl) mEl.classList.toggle("active-pin", mIdx === idx);
+        });
+
+        gpsMapInstance.setView([pt.lat, pt.lng], 16, { animate: true });
+      }
+
+      data.points.forEach((pt, idx) => {
+        const pinDiv = document.createElement("div");
+        pinDiv.className = "gps-pin-label" + (idx === 0 ? " active-pin" : "");
+        pinDiv.textContent = pt.label;
+        markerRefs[idx] = pinDiv;
+
+        const icon = L.divIcon({
+          html: pinDiv,
+          className: "",
+          iconSize: [0, 0]
+        });
+
+        const marker = L.marker([pt.lat, pt.lng], { icon }).addTo(gpsMarkersLayer);
+        marker.on("click", () => pilihTitikGps(pt, idx));
+
+        if (chipsEl) {
+          const chipBtn = document.createElement("button");
+          chipBtn.type = "button";
+          chipBtn.className = "gps-pos-chip" + (idx === 0 ? " active" : "");
+          chipBtn.textContent = pt.label;
+          chipBtn.addEventListener("click", () => pilihTitikGps(pt, idx));
+          chipsEl.appendChild(chipBtn);
+        }
+      });
+
+      if (latLngs.length > 0) {
+        gpsMapInstance.fitBounds(latLngs, { padding: [28, 28] });
+        pilihTitikGps(data.points[0], 0);
+      }
+    }
+
+    function renderGrafikElevasi(kode) {
+      const data = petaElevasiData[kode] || petaElevasiData.A;
+      const svg = document.getElementById("elevationChart");
+      const titleEl = document.getElementById("elevationTitle");
+      const subEl = document.getElementById("elevationSubtitle");
+
+      if (titleEl) titleEl.textContent = data.title;
+      if (subEl) subEl.textContent = data.subtitle;
+      if (!svg) return;
+
+      const width = 700;
+      const height = 300;
+      const padLeft = 72;
+      const padRight = 36;
+      const padTop = 38;
+      const padBottom = 46;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const elevs = data.points.map((p) => parseInt(p.elevasi.replace(/\D/g, ""), 10));
+      const minElev = Math.floor((Math.min(...elevs) - 60) / 100) * 100;
+      const maxElev = Math.ceil((Math.max(...elevs) + 80) / 100) * 100;
+
+      const coords = data.points.map((pt, i) => {
+        const val = elevs[i];
+        const x =
+          data.points.length === 1
+            ? padLeft + plotW / 2
+            : padLeft + (i / (data.points.length - 1)) * plotW;
+        const y = padTop + (1 - (val - minElev) / (maxElev - minElev || 1)) * plotH;
+        return { x, y, val, pt };
+      });
+
+      const linePath = coords
+        .map((c, i) => `${i === 0 ? "M" : "L"} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
+        .join(" ");
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+
+      let gridHtml = "";
+      const steps = 4;
+      for (let s = 0; s <= steps; s++) {
+        const yPos = padTop + (s / steps) * plotH;
+        const elevLabel = Math.round(maxElev - (s / steps) * (maxElev - minElev));
+        gridHtml += `
+          <line x1="${padLeft}" y1="${yPos}" x2="${width - padRight}" y2="${yPos}" stroke="#dce6e0" stroke-dasharray="4 4" />
+          <text x="${padLeft - 10}" y="${yPos + 4}" text-anchor="end" fill="#5c6f65" font-size="11.5" font-weight="600">${elevLabel} mdpl</text>
+        `;
+      }
+
+      const nodesHtml = coords
+        .map(
+          (c) => `
+          <circle cx="${c.x}" cy="${c.y}" r="6" fill="#153626" stroke="#ffffff" stroke-width="2" />
+          <text x="${c.x}" y="${c.y - 12}" text-anchor="middle" fill="#153626" font-size="11.5" font-weight="700">${c.val} mdpl</text>
+          <text x="${c.x}" y="${padTop + plotH + 20}" text-anchor="middle" fill="#4b5e54" font-size="11" font-weight="600">${c.pt.jarak}</text>
+        `
+        )
+        .join("");
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="elevGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2e7046" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#2e7046" stop-opacity="0.03" />
+          </linearGradient>
+        </defs>
+        ${gridHtml}
+        <path d="${areaPath}" fill="url(#elevGrad)" />
+        <path d="${linePath}" fill="none" stroke="#1e5631" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+        ${nodesHtml}
+      `;
+    }
+
+    function initSemuaFitur() {
+      const routeSelect = document.getElementById("routeSelect");
+      const mapSelect = document.getElementById("mapRouteSelect");
+      const elevSelect = document.getElementById("elevationRouteSelect");
+
+      function sinkronkanSemua(kode) {
+        renderJalurMendalam(kode);
+        renderPetaInteraktif(kode);
+        renderGrafikElevasi(kode);
+        if (routeSelect) routeSelect.value = kode;
+        if (mapSelect) mapSelect.value = kode;
+        if (elevSelect) elevSelect.value = kode;
+      }
+
+      onPetaGpsOpenCallback = function () {
+        const currentCode = (mapSelect && mapSelect.value) || (routeSelect && routeSelect.value) || "A";
+        renderPetaInteraktif(currentCode);
+        if (gpsMapInstance) {
+          gpsMapInstance.invalidateSize();
+        }
+      };
+
+      if (routeSelect) {
+        routeSelect.addEventListener("change", function () {
+          sinkronkanSemua(this.value);
+        });
+      }
+
+      if (mapSelect) {
+        mapSelect.addEventListener("change", function () {
+          sinkronkanSemua(this.value);
+        });
+      }
+
+      if (elevSelect) {
+        elevSelect.addEventListener("change", function () {
+          sinkronkanSemua(this.value);
+        });
+      }
+
+      const initialCode = (routeSelect && routeSelect.value) || "A";
+      sinkronkanSemua(initialCode);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initSemuaFitur);
+    } else {
+      initSemuaFitur();
+    }
+  })();
+</script>
+
+</body>
+</html>
